@@ -5,7 +5,10 @@ __pycache__/
 *.py[cod]
 .env
 data/
-outputs/
+outputs/*
+!outputs/previews/
+outputs/previews/*
+!outputs/previews/*.png
 *.zip
 *.tif
 *.tiff
