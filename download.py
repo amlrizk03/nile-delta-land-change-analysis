@@ -1,4 +1,4 @@
-import io
+﻿import io
 import shutil
 import zipfile
 from pathlib import Path
@@ -62,8 +62,20 @@ class RemoteArchive(io.RawIOBase):
 
 
 def download(archive, tile, periods):
+    # A complete local copy must also work without network access.
+    pending = []
+    for period in periods:
+        path = next(DATA.glob(f"*_{period}_{tile}_*.tif"), None)
+        if path is None:
+            pending.append(period)
+        else:
+            with rasterio.open(path) as ds:
+                if ds.count != (3 if period == "19852000" else 23) or ds.crs.to_epsg() != 4326:
+                    raise ValueError(f"Geçersiz kaynak raster: {path.name}")
+    if not pending:
+        return
     with RemoteArchive(archive) as remote, zipfile.ZipFile(remote) as z:
-        for period in periods:
+        for period in pending:
             member, = [m for m in z.namelist() if f"_{period}_{tile}_" in m and m.endswith(".tif")]
             path = DATA / Path(member).name
             if not path.exists():

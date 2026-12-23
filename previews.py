@@ -17,7 +17,8 @@ GROUPS = [
 
 
 def label(draw, x, y, text, size, bold=False):
-    font = ImageFont.truetype("arialbd.ttf" if bold else "arial.ttf", size)
+    from matplotlib.font_manager import findfont, FontProperties
+    font = ImageFont.truetype(findfont(FontProperties(family="DejaVu Sans", weight="bold" if bold else "normal")), size)
     draw.text((x, y), text, font=font, fill=INK)
 
 
@@ -72,3 +73,4 @@ if __name__ == "__main__":
     for year in BANDS:
         render([year], f"nile_delta_{year}.png")
     render(list(BANDS), "comparison.png")
+

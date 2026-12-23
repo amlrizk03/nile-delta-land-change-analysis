@@ -69,7 +69,11 @@ def process(year, band, affine, inside):
 
 
 if __name__ == "__main__":
-    OUT.mkdir(exist_ok=True)
+    for tile in ("E30N30", "E25N35", "E30N35"):
+        for period in ("19852000", "20002022"):
+            if not any((ROOT/"data/raw").glob(f"*_{period}_{tile}_*.tif")):
+                raise SystemExit(f"{tile} ({period}) eksik. Önce python download.py çalıştırın.")
+    OUT.mkdir(parents=True, exist_ok=True)
     with rio.Env(GDAL_CACHEMAX=512 * 1024**2):
         transform, mask = grid()
         for year, band in BANDS.items():
