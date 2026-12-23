@@ -83,3 +83,4 @@ if __name__ == "__main__":
     download("E20-E25", "E25N35", periods)
     download("E30-E35", "E30N35", periods)
 
+    download("E30-E35", "E30N30", periods)
