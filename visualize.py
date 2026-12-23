@@ -148,5 +148,110 @@ def density_map():
     bar.set_label("Dönüşen alan (km²)  ·  Karekök ölçeği", labelpad=9)
     save(fig,"maps","density_5km")
 
+
+def axes(fig, rect=(.115,.16,.83,.61), horizontal=False):
+    ax = fig.add_axes(rect)
+    ax.set_axisbelow(True)
+    ax.tick_params(pad=8, labelsize=11)
+    ax.grid(axis="x" if horizontal else "y", color="#DFE7EB")
+    axis = ax.xaxis if horizontal else ax.yaxis
+    axis.set_major_formatter(FuncFormatter(lambda x,i: tr(x,0)))
+    return ax
+
+
+def annual(column):
+    data = pd.read_csv(STATS/"land_cover_statistics.csv")
+    return data.pivot(index="year", columns="category", values=column).loc[YEARS, NAMES]
+
+
+def trends():
+    areas = annual("area_km2")
+    for i, (title, file) in enumerate([("Tarım alanlarının değişimi","agriculture"),
+                                       ("Yapılaşmış alanların değişimi","built")]):
+        fig = page(title+"  ·  1985–2022", "Nil Deltası   /   Alan (km²)   /   Noktalar gözlem yıllarını gösterir.")
+        ax = axes(fig)
+        y = areas.iloc[:, i]
+        ax.plot(YEARS, y, color=COLORS[i], marker="os"[i], lw=3, ms=9)
+        ax.set_xticks(YEARS)
+        ax.set_xlim(1982,2025)
+        ax.set_ylim(0 if i else np.floor(y.min()/1000)*1000, y.max()+.25*np.ptp(y))
+        for x, v in y.items():
+            ax.annotate(tr(v), (x,v), xytext=(0, -21 if (x == 1985 or x == 2005 and i == 0 or x == 1995 and i == 1) else 13),textcoords="offset points",ha="center",weight="bold")
+        save(fig,"charts",file)
+    fig = page("Arazi örtüsünün dağılımı", "Ortak analiz alanındaki pay (%)   /   Her sütun bir gözlem yılını gösterir.")
+    ax = axes(fig,(.09,.16,.64,.63))
+    base = np.zeros(len(YEARS))
+    for i, (_, values) in enumerate(annual("percent_common_area").items()):
+        ax.bar(YEARS, values, bottom=base, width=5, color=COLORS[i], edgecolor="white")
+        for x, lo, v in zip(YEARS,base,values):
+            ax.text(x,lo+v/2,tr(v,1),color="white" if i<4 else INK,ha="center",va="center",size=9)
+        base += values.to_numpy()
+    ax.set(xticks=YEARS,ylim=(0,100))
+    legend(ax,loc="center left",bbox_to_anchor=(1.01,.5),fontsize=11)
+    save(fig,"charts","composition")
+
+
+def period_charts():
+    periods = pd.read_csv(STATS/"change_statistics.csv").iloc[:4]
+    x = (periods.start+periods.end)/2
+    labels = [f"{a}–{b}" for a,b in zip(periods.start,periods.end)]
+    fig = page("Tarım alanı kazanımları ve kayıpları", "Dönem toplamı (km²)   /   Kayıplar sıfır çizgisinin altında gösterilmiştir.")
+    ax = axes(fig)
+    for sign, color, col in [(1,COLORS[0],"agriculture_gain_km2"),(-1,COLORS[1],"agriculture_loss_km2")]:
+        bars = ax.bar(x,sign*periods[col],width=5,color=color)
+        ax.bar_label(bars,labels=[tr(sign*v) for v in periods[col]],padding=5)
+    ax.set_xticks(x,labels)
+    ax.margins(y=.16)
+    ax.axhline(0,color=INK,lw=1)
+    legend(ax,COLORS[:2],["Kazanım","Kayıp"],loc="lower right",ncol=2,bbox_to_anchor=(1,1))
+    save(fig,"charts","gains_losses")
+    fig = page("Tarımdan yapılaşmaya yıllık ortalama dönüşüm", "Dönemde dönüşen alanın yıl sayısına oranı (km²/yıl)")
+    ax = axes(fig)
+    bars = ax.bar(x, periods.conversion_km2_per_year, width=5, color=COLORS[1])
+    ax.bar_label(bars,labels=[tr(v) for v in periods.conversion_km2_per_year],padding=6,weight="bold")
+    ax.set_xticks(x,labels)
+    ax.margins(y=.15)
+    save(fig,"charts","conversion_rate")
+
+
+def heatmap(unit):
+    data = pd.read_csv(STATS/f"transition_1985_2022_{unit}.csv",index_col=0).loc[NAMES,NAMES]
+    pct = unit == "row_percent"
+    title = "Arazi örtüsü geçişleri: satır payı (%)" if pct else "Arazi örtüsü geçişleri (km²)"
+    fig = page(title+"  ·  1985–2022","Satır: 1985 sınıfı    /    Sütun: 2022 sınıfı    /    Köşegen: aynı sınıfta kalan alan", (12,8))
+    ax = fig.add_axes([.205,.13,.65,.62])
+    norm = PowerNorm(.5 if pct else .3, vmin=0, vmax=100 if pct else data.values.max())
+    im = ax.imshow(data, cmap="BuGn",norm=norm,aspect="auto")
+    ax.set_xticks(range(6),LABELS,fontsize=10)
+    ax.set_yticks(range(6),LABELS,fontsize=11)
+    ax.xaxis.tick_top()
+    ax.tick_params(pad=10)
+    for (i,j),v in np.ndenumerate(data.values):
+        label = "<0,01" if 0 < v < .005 else tr(v)
+        ax.text(j,i,label,ha="center",va="center",color="white" if norm(v)>.65 else INK,weight="bold")
+    ticks = [0,5,20,50,100] if pct else [0,100,1000,5000,10000, data.values.max()]
+    cb = fig.colorbar(im,cax=fig.add_axes([.88,.13,.015,.62]),ticks=ticks,
+                      format=FuncFormatter(lambda v,i: tr(v,0)))
+    cb.outline.set_visible(False)
+    fig.text(.205,.085,"Renk yoğunluğu doğrusal değildir. Hücrelerde gerçek değerler yazılıdır.",size=9,color=MUTED)
+    save(fig,"charts","matrix_"+unit)
+
+
+def charts():
+    trends()
+    period_charts()
+    for unit in ["km2","row_percent"]:
+        heatmap(unit)
+    top = pd.read_csv(STATS/"top10_5km.csv")
+    fig = page("Tarımdan yapılaşmaya dönüşümde ilk 10 hücre", "1985–2022   /   5 × 5 km hücrelerde dönüşen alan (km²)")
+    ax = axes(fig,(.18,.14,.75,.67),True)
+    bars = ax.barh(top["rank"],top.converted_km2,color=COLORS[1],height=.62)
+    ax.set_yticks(top["rank"], [f"{i}.   {name}" for i,name in zip(top["rank"],top.cell_id)])
+    ax.bar_label(bars, labels=[tr(v) for v in top.converted_km2],padding=6)
+    ax.invert_yaxis()
+    ax.margins(x=.13,y=.025)
+    save(fig,"charts","ranking")
+
 if __name__ == "__main__":
     maps()
+    charts()

@@ -19,3 +19,4 @@ outputs/statistics/*
 !outputs/statistics/*.geojson
 !outputs/figures/
 outputs/figures/maps/cover_*.png
+outputs/figures/charts/*.png
