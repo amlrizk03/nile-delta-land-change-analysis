@@ -17,3 +17,5 @@ outputs/previews/*
 outputs/statistics/*
 !outputs/statistics/*.csv
 !outputs/statistics/*.geojson
+!outputs/figures/
+outputs/figures/maps/cover_*.png
