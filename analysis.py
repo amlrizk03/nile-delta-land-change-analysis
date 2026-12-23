@@ -135,8 +135,56 @@ def save_matrix(matrix, km2):
                      index_label="1985_to_2022", float_format="%.8f")
 
 
+def intervals(length, resolution):
+    """Pixel slices and exact overlap lengths from the raster's NW corner."""
+    for offset in range(0, length*resolution, 5000):
+        stop = min(offset+5000, length*resolution)
+        first, last = offset//resolution, (stop+resolution-1)//resolution
+        edges = np.arange(first, last+1)*resolution
+        yield offset, slice(first, last), np.diff(edges.clip(offset, stop))
+
+
+def density(layers, profile):
+    t = profile["transform"]
+    rows = []
+    for dy, r, heights in intervals(profile["height"], int(-t.e)):
+        for dx, c, widths in intervals(profile["width"], int(t.a)):
+            start, end = layers[1985][r, c], layers[2022][r, c]
+            if not start.any():
+                continue
+            weights = np.outer(heights, widths)
+            valid = weights[start != 0].sum()
+            initial = weights[start == 1].sum()
+            converted = weights[(start == 1) & (end == 2)].sum()
+            assert 0 <= converted <= initial <= valid <= 25_000_000
+            rows.append(dict(cell_id=f"R{dy//5000+1:02}C{dx//5000+1:02}",
+                             x_m=t.c+dx+2500, y_m=t.f-dy-2500,
+                             valid_km2=valid/1e6, agriculture_1985_km2=initial/1e6,
+                             converted_km2=converted/1e6,
+                             conversion_pct=percent(converted, initial)))
+    cells = pd.DataFrame(rows).sort_values(["converted_km2", "cell_id"], ascending=[False, True], ignore_index=True)
+    cells["rank"] = range(1, len(cells)+1)
+    cells["longitude"], cells["latitude"] = transform(CRS, "EPSG:4326", cells.x_m.to_numpy(), cells.y_m.to_numpy())
+    cells = cells.round(8)
+    # Full squares in WGS84. Areas and rates only include common valid pixels.
+    offsets = np.array([[-1,-1], [1,-1], [1,1], [-1,1], [-1,-1]])*2500
+    corners = cells[["x_m", "y_m"]].to_numpy()[:, None, :] + offsets
+    lon, lat = transform(CRS, "EPSG:4326", *corners.reshape(-1, 2).T)
+    rings = np.column_stack([lon, lat]).round(8).reshape(-1, 5, 2)
+    features = []
+    for props, ring in zip(json.loads(cells.to_json(orient="records")), rings):
+        features.append(dict(type="Feature", properties=props,
+                             geometry=dict(type="Polygon", coordinates=[ring.tolist()])))
+    for name, n in [("grid_5km", len(cells)), ("top10_5km", 10)]:
+        cells.head(n).to_csv(STATS / f"{name}.csv", index=False)
+        collection = dict(type="FeatureCollection", features=features[:n])
+        (STATS / f"{name}.geojson").write_text(json.dumps(collection, separators=(",", ":")))
+    print(len(cells), cells.head(1).to_string(index=False))
+
+
 if __name__ == "__main__":
     STATS.mkdir(parents=True, exist_ok=True)
     layers, profile, km2 = load_layers()
     annual_statistics(layers, km2)
     compare(layers, profile, km2)
+    density(layers, profile)
