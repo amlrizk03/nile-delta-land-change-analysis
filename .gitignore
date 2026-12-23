@@ -13,3 +13,7 @@ outputs/previews/*
 *.tif
 *.tiff
 *.part
+!outputs/statistics/
+outputs/statistics/*
+!outputs/statistics/*.csv
+!outputs/statistics/*.geojson
