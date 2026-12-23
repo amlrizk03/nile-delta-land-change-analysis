@@ -1,4 +1,5 @@
 ﻿import io
+import time
 import shutil
 import zipfile
 from pathlib import Path
@@ -21,8 +22,19 @@ class RemoteArchive(io.RawIOBase):
         self.fetch("-65536")
 
     def fetch(self, span):
+        for attempt in range(3):
+            try:
+                return self._fetch(span)
+            except (requests.ConnectionError, requests.Timeout, requests.HTTPError):
+                if attempt == 2:
+                    raise
+                time.sleep(2**attempt)
+
+    def _fetch(self, span):
         headers = {"Range": "bytes=" + span, "Accept-Encoding": "identity"}
         with self.session.get(self.url, headers=headers, stream=True, timeout=90) as r:
+            if r.status_code in (429, 500, 502, 503, 504):
+                r.raise_for_status()
             if r.status_code != 206:
                 raise IOError(f"Range request failed: HTTP {r.status_code}")
             interval, size = r.headers["Content-Range"].split("/")
