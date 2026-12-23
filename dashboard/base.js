@@ -1,5 +1,5 @@
 ﻿const $ = s=>document.querySelector(s), years=D.years, first=years[0], last=years.at(-1)
-const colors=['#40916c','#c65d3b','#397db7','#174c3c','#d9bc88','#a5aab0']
+const colors=['#509c62','#c65d3b','#397db7','#0d4647','#d9bc88','#a5aab0']
 const names=['Tarım alanları','Yapılaşmış alanlar','Su alanları','Doğal bitki örtüsü','Çıplak arazi','Diğer']
 const pages=['Genel Bakış','Harita Gezgini','Yıl Karşılaştırması','Değişim Analizi','Mekânsal Analiz','Metodoloji']
 const paths=[

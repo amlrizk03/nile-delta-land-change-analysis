@@ -7,10 +7,28 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 import rasterio as rio
-from rasterio.warp import reproject, Resampling
+from rasterio.warp import reproject, Resampling, transform
 import streamlit as st
 
 from analysis import NAMES, ROOT, STATS, YEARS, load_layers
+
+
+# GeoNames EG.zip, populated places (CC BY 4.0): ID, Turkish label, longitude, latitude.
+# https://download.geonames.org/export/dump/EG.zip
+CITIES = [
+    (360630, "Kahire", 31.24967, 30.06263),
+    (361058, "İskenderiye", 29.91582, 31.20176),
+    (360761, "Mansura", 31.38069, 31.03637),
+    (347497, "Tanta", 31.00192, 30.78847),
+    (358048, "Dimyat", 31.81332, 31.41648),
+    (359493, "Zagazig", 31.50200, 30.58768),
+]
+
+
+def city_points(crs):
+    ids, labels, lon, lat = zip(*CITIES)
+    x, y = transform("EPSG:4326", crs, lon, lat)
+    return [dict(id=i, name=name, x=u, y=v) for i, name, u, v in zip(ids, labels, x, y)]
 
 
 def png(array):
@@ -79,5 +97,5 @@ def build_atlas():
     return json.dumps(dict(years=YEARS, values=values, periods=periods.to_dict("records"),
                            conversions=conversions, images=images, matrix=matrix, csv=tables,
                            cells=[f["properties"] for f in cells], context=backdrop(profile),
-                           left=t.c, top=t.f, width=width*t.a, height=-height*t.e),
+                           cities=city_points(profile['crs']), left=t.c, top=t.f, width=width*t.a, height=-height*t.e),
                       allow_nan=False).replace("<", "\\u003c")

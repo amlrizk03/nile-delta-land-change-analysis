@@ -8,10 +8,16 @@ function mapBox(mode='normal'){
  <div class="tools">${['Yakınlaştır','Uzaklaştır','Başlangıca dön','Genişlet / daralt'].map((t,i)=>`<button title="${t}" aria-label="${t}">${icon(i+10)}</button>`).join('')}</div>
  <div class="scale"></div><span class="north">K</span><div id="info" hidden></div><div id="coords"></div>
  ${mode==='compare'?'<b class="tag l"></b><b class="tag r"></b><div id="divider"><button aria-label="Yıl ayırıcısı" title="Karşılaştırmak için sürükleyin">↔</button></div>':''}</div>
+ <div class="switches"><label><input type="checkbox" id="visible" checked>${mode==='grid'?'Yoğunluk':'Arazi örtüsü'}</label>
+ <label><input type="checkbox" id="places">Şehir adları</label></div>
  <div class="legend">${items.map((n,i)=>`<span><em style="background:${palette[i]}"></em>${n}</span>`).join('')}</div></div>`
 }
 const decoded=new Map()
 function decode(key){
+ if(!decoded.has(key) && decoded.size>=4){
+  const oldest=[...decoded.keys()].find(k=>k!=='context')
+  decoded.delete(oldest)
+ }
  if(!decoded.has(key)) decoded.set(key,(async()=>{
   const image=new Image()
   image.src=key==='context'?D.context:D.images[key]
@@ -50,15 +56,41 @@ function startMap(page){
  const grid=page===4,swipe=page===2
  let w,h,s,x,y,background,layer,other,original,request=0,zoom=1,dx=0,dy=0,alpha=1,split=.5,drag,selected
  const info=$('#info'),scale=$('.scale'),divider=$('#divider')
+ const places=$('#places'),visible=$('#visible')
+ places.checked=page===0 || page===1
+ function drawCities(){
+  ctx.save()
+  ctx.font='600 '+(w<530?11:13)+'px "Segoe UI", sans-serif'
+  ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle='white';ctx.fillStyle='#142f3a'
+  for(const city of D.cities){
+   const cx=x+(city.x-D.left)*s,cy=y+(D.top-city.y)*s
+   if(cx<0||cy<0||cx>w||cy>h)continue
+   const left=city.name==='Tanta'||city.name==='İskenderiye'
+   const tw=ctx.measureText(city.name).width
+   const margin=cy<180&&w>=550?60:8
+   const tx=(left&&cx>tw+margin+7)||cx+tw+10>w?cx-tw-7:cx+7
+   const ty=Math.max(14,Math.min(h-5,cy+(city.name==='Dimyat'?-5:4)))
+   ctx.beginPath();ctx.arc(cx,cy,3.3,0,2*Math.PI);ctx.stroke();ctx.fill()
+   ctx.strokeText(city.name,tx,ty);ctx.fillText(city.name,tx,ty)
+  }
+  ctx.restore()
+ }
+ places.onchange=draw
+ visible.onchange=()=>{
+  info.hidden=true
+  if(swipe)divider.hidden=!visible.checked
+  draw()
+ }
  function draw(){
   if(!background||!w)return
-  s=Math.min(w/D.width,(h-(w<550?88:0))/D.height)*.94*zoom
+  const availableWidth=w>=550?w-80:w
+  s=Math.min(availableWidth/D.width,(h-(w<550?88:0))/D.height)*.94*zoom
   x=(w-D.width*s)/2+dx;y=(h-D.height*s)/2+dy
   ctx.fillStyle='#f4f1e8';ctx.fillRect(0,0,w,h)
   ctx.imageSmoothingEnabled=true
   ctx.drawImage(background,x-D.width*s/2,y-D.height*s/4,D.width*s*2,D.height*s*1.5)
   ctx.imageSmoothingEnabled=zoom<3
-  if(grid){
+  if(grid&&visible.checked){
    for(const p of D.cells){
     const a=x+(p.x_m-2500-D.left)*s,b=y+(D.top-p.y_m-2500)*s
     ctx.fillStyle=density(p.converted_km2)
@@ -69,7 +101,7 @@ function startMap(page){
     ctx.lineWidth=2;ctx.strokeStyle='#132d29'
     ctx.strokeRect(x+(selected.x_m-2500-D.left)*s,y+(D.top-selected.y_m-2500)*s,5000*s,5000*s)
    }
-  }else if(layer){
+  }else if(layer&&visible.checked){
    ctx.globalAlpha=alpha
    ctx.drawImage(layer,x,y,D.width*s,D.height*s)
    if(swipe){
@@ -80,6 +112,7 @@ function startMap(page){
    }
    ctx.globalAlpha=1
   }
+  if(places.checked)drawCities()
   const km=[100,50,25,10,5,2,1].find(k=>k*1000*s<105)||1
   scale.textContent=km+' km';scale.style.width=km*1000*s+'px'
  }
@@ -132,7 +165,7 @@ function startMap(page){
   if(!s)return
   const [u,v]=position(e)
   let label=''
-  if(!grid&&original&&!swipe){
+  if(visible.checked&&alpha>0&&!grid&&original&&!swipe){
    const a=Math.floor((u-D.left)/D.width*original.canvas.width),b=Math.floor((D.top-v)/D.height*original.canvas.height)
    if(a>=0&&a<original.canvas.width){
     const id=original.ids[b*original.canvas.width+a]
@@ -147,7 +180,7 @@ function startMap(page){
  canvas.onpointerup=e=>{
   const click=drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<5
   drag=null
-  if(!grid||!click)return
+  if(!grid||!click||!visible.checked)return
   if(!s)return
   const [u,v]=position(e)
   selected=D.cells.find(p=>Math.abs(p.x_m-u)<=2500&&Math.abs(p.y_m-v)<=2500)

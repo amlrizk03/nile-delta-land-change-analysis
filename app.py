@@ -25,7 +25,8 @@ def main():
             missing = [str(f.relative_to(ROOT)) for f in files if not f.is_file()]
             if missing:
                 raise FileNotFoundError(", ".join(missing))
-            data = atlas(tuple((f.name, f.stat().st_mtime_ns) for f in files))
+            sources = [WEB/"data.py", ROOT/"analysis.py", ROOT/"preprocess.py", ROOT/"previews.py"]
+            data = atlas(tuple((f.name, f.stat().st_mtime_ns) for f in files + sources))
     except (OSError, RasterioIOError, ValueError, KeyError) as error:
         st.title("NileDelta · Veri hazırlığı")
         st.error("Veriler eksik veya okunamıyor. Büyük rasterlar GitHub deposuna dahil değildir.")

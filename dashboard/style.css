@@ -84,4 +84,9 @@ a{color:#176a58}.methods section{padding:25px}.methods p{line-height:1.75}
  .mapwrap:has(#divider) .tools{z-index:2}
 }
 @media(max-width:420px){.plot{font-size:15px}.list>div{flex-wrap:wrap}.list span{white-space:nowrap}}
+.switches{display:flex;justify-content:center;align-items:center;gap:22px;font-size:13px;font-weight:550;padding:9px 6px 0}
+.switches label{gap:5px;cursor:pointer}.switches input{margin:0;cursor:pointer;width:15px;height:15px}
+.mapwrap .legend{padding:10px 8px 13px}
+.metric>div{min-height:38px}
+@media(min-width:1201px) and (max-width:1400px){.metric{padding:14px}.metric>div{min-height:38px;font-size:13px}}
 
