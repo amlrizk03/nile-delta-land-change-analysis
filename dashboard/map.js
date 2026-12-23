@@ -52,7 +52,7 @@ function startMap(page){
  const info=$('#info'),scale=$('.scale'),divider=$('#divider')
  function draw(){
   if(!background||!w)return
-  s=Math.min(w/D.width,h/D.height)*.94*zoom
+  s=Math.min(w/D.width,(h-(w<550?88:0))/D.height)*.94*zoom
   x=(w-D.width*s)/2+dx;y=(h-D.height*s)/2+dy
   ctx.fillStyle='#f4f1e8';ctx.fillRect(0,0,w,h)
   ctx.imageSmoothingEnabled=true
@@ -134,9 +134,13 @@ function startMap(page){
   let label=''
   if(!grid&&original&&!swipe){
    const a=Math.floor((u-D.left)/D.width*original.canvas.width),b=Math.floor((D.top-v)/D.height*original.canvas.height)
-   if(a>=0&&a<original.canvas.width)label=names[original.ids[b*original.canvas.width+a]-1]||''
+   if(a>=0&&a<original.canvas.width){
+    const id=original.ids[b*original.canvas.width+a]
+    const filter=Number($('#filter')?.value||0)
+    if(!filter||filter===id)label=names[id-1]||''
+   }
   }
-  $('#coords').textContent=label+'  ·  LAEA  '+fmt(u,0)+' / '+fmt(v,0)+' m'
+  $('#coords').textContent=(label?label+' · ':'')+'LAEA  '+fmt(u,0)+' / '+fmt(v,0)+' m'
  }
  canvas.onpointerleave=()=>$('#coords').textContent=''
  canvas.onpointercancel=()=>drag=null
@@ -144,6 +148,7 @@ function startMap(page){
   const click=drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<5
   drag=null
   if(!grid||!click)return
+  if(!s)return
   const [u,v]=position(e)
   selected=D.cells.find(p=>Math.abs(p.x_m-u)<=2500&&Math.abs(p.y_m-v)<=2500)
   const p=selected

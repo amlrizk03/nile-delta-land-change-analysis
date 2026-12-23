@@ -62,7 +62,7 @@ function explorer(){
  <div class="split large">${card('Arazi Örtüsü',mapBox(),'','mapcard')}${card('Alan ve Pay',distribution(last,true),'<b id="stamp">2022</b>','dist')}</div>`
 }
 function comparison(){
- return heading(pages[2],'Ayırıcıyı sürükleyerek aynı konumdaki sınıfları karşılaştırın.')+
+ return heading(pages[2],'Ayırıcıyı sürükleyin. Değişimler sol yıldan sağ yıla doğru hesaplanır.')+
  `<div class="filters"><label>Sol ${yearSelect('left',first,'Sol yıl')}</label><label>Sağ ${yearSelect('right',last,'Sağ yıl')}</label></div>`+
  mapBox('compare')+'<div class="metrics three" id="diff"></div>'
 }
@@ -74,6 +74,7 @@ function differences(a,b){
 let stopMap=()=>{}
 function show(index){
  stopMap()
+ tip.hidden=true
  document.body.classList.remove('open')
  $('aside').innerHTML=`<div class="brand"><svg width="40" height="40" viewBox="0 0 40 40"><path d="M20 2L39 35H1Z" fill="#98d8ae"/><path d="M20 36Q23 26 17 22T15 10M19 25Q20 18 28 14M17 22L8 19" fill="none" stroke="#123d36" stroke-width="3"/></svg><div>NileDelta<small>Arazi Değişim Analizi</small></div></div>
  <nav>${pages.map((p,i)=>`<button class="${index==i?'active':''}" onclick="show(${i})">${icon(i)}${p}</button>`).join('')}</nav>

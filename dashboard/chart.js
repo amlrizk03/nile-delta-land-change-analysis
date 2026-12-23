@@ -41,7 +41,7 @@ function bars(rate){
  const {body,y}=axis(Math.floor(Math.min(0,...data.flat())/step)*step,Math.ceil(Math.max(...data.flat())/step)*step)
  return svg(body+line(y(0),'#718c80')+periods.map((p,j)=>{
   const x=yearX((p.start+p.end)/2),period=p.start+'–'+p.end
-  return text(x,232,period)+data[j].map(v=>`<rect x="${x-24}" y="${y(Math.max(0,v))}" width="48" height="${Math.abs(y(v)-y(0))}" fill="${colors[rate||v<0?1:0]}" data-tip="${period} · ${fmt(v)} ${rate?'km²/yıl':'km²'}"/>`).join('')
+  return `<text x="${x}" y="232" text-anchor="middle" style="font-size:13px">${period}</text>`+data[j].map(v=>`<rect x="${x-24}" y="${y(Math.max(0,v))}" width="48" height="${Math.abs(y(v)-y(0))}" fill="${colors[rate||v<0?1:0]}" data-tip="${period} · ${fmt(v)} ${rate?'km²/yıl':'km²'}"/>`).join('')
  }).join(''))+(rate?'':'<p>Yeşil: kazanım · Turuncu: kayıp</p>')
 }
 function matrix(unit){
@@ -90,7 +90,7 @@ function method(){
  const items=[
  ['Amaç ve çalışma alanı','Nil Deltası’nda kentsel büyüme ile tarım alanı değişimi, <a href="https://zenodo.org/records/18371394" target="_blank" rel="noopener">Bennett vd. (2026)</a> sınırında incelendi. Beş yılda ortak geçerli alan '+fmt(sum(D.values[last]))+' km²’dir.'],
  ['Veri kaynağı','<a href="https://zenodo.org/records/15063683" target="_blank" rel="noopener">GLC_FCS30D</a> Landsat tabanlı 30 m arazi örtüsü verisidir. 1985 ve 1995 için beş yıllık serinin 1 ve 3. bantları, diğer yıllar için yıllık serinin 6, 16 ve 23. bantları kullanıldı.'],
- ['Raster ön işleme','Üç karo birleştirilip sınırla kırpıldı. En yakın komşu yöntemiyle aynı 30 m ızgaraya hizalandı. Eksik pikseller tüm yıllardan çıkarıldı. Haritalar yaklaşık 120 m ön izlemelerdir. Soluk çevre katmanı 2022 referansıdır.'],
+ ['Raster ön işleme','Üç karo birleştirilip sınırla kırpıldı. En yakın komşu yöntemiyle aynı 30 m ızgaraya hizalandı. Eksik pikseller tüm yıllardan çıkarıldı. Haritalar yaklaşık 120 m ön izlemelerdir. Soluk çevre katmanı 2022 referansıdır. Karşılaştırmada dönüşüm soldan sağa okunur.'],
  ['Alan hesabı','Merkezi 31° K ve 31° D olan WGS84 Lambert Azimutal Eş Alan (LAEA) projeksiyonunda piksel sayısı 900 m² ile çarpıldı. 5 km hücre kenarlarındaki pikseller kesişim alanıyla ağırlıklandırıldı.'],
  ['Sınıflandırma sonrası karşılaştırma','Aynı pikseldeki altı arazi sınıfı karşılaştırıldı. Tarım kodları 10, 11, 12 ve 20’dir. Yapılaşma göstergesi geçirimsiz yüzeylerdir (190). Sulak alanlar diğer sınıfındadır. Geçiş matrisi başlangıç sınıfından bitiş sınıfına geçen alanı ve satır payını verir.'],
  ['Net değişim ve dönüşüm','Net tarım değişimi tüm kazanımlar ile kayıpların farkıdır. Tarımdan yapılaşmaya dönüşüm yalnızca ilk tarihte tarım, son tarihte geçirimsiz olan pikselleri kapsar. Ara tarihlerdeki geçici değişimler iki uç yıldan belirlenemez.'],
