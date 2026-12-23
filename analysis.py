@@ -70,7 +70,73 @@ def annual_statistics(layers, km2):
     table.to_csv(STATS / "land_cover_statistics.csv", index=False, float_format="%.8f")
     print(table.pivot(index="year", columns="category", values="area_km2").to_string())
 
+CHANGE_NAMES = ["Stable agriculture", "Agriculture to built-up", "Agriculture to other",
+                "New agriculture", "New built-up from non-agricultural land",
+                "Stable built-up", "Other changes", "Other stable land"]
+
+
+def change_code(start, end):
+    if start == 1:
+        return 1 if end == 1 else 2 if end == 2 else 3
+    if end == 1:
+        return 4
+    if end == 2:
+        return 6 if start == 2 else 5
+    return 8 if start == end else 7
+
+
+def percent(delta, initial):
+    return 100 * delta / initial if initial else None
+
+
+def compare(layers, profile, km2):
+    MAPS.mkdir(parents=True, exist_ok=True)
+    legend = {str(i): name for i, name in enumerate(CHANGE_NAMES, 1)}
+    lookup = np.zeros(49, dtype=np.uint8)
+    for i in range(1, 7):
+        for j in range(1, 7):
+            lookup[7*i+j] = change_code(i, j)
+    rows = []
+    for start, end in PERIODS:
+        pairs = layers[start]*7 + layers[end]
+        matrix = np.bincount(pairs.ravel(), minlength=49).reshape(7, 7)[1:, 1:]
+        changes = lookup[pairs]
+        path = MAPS / f"change_{start}_{end}.tif"
+        with rio.open(path, "w", **profile) as dst:
+            dst.write(changes, 1)
+            dst.update_tags(start=start, end=end, legend=json.dumps(legend))
+        initial, final = matrix.sum(axis=1), matrix.sum(axis=0)
+        ag, built = (final-initial)[:2]
+        gain = final[0] - matrix[0, 0]
+        loss = initial[0] - matrix[0, 0]
+        assert gain-loss == ag and matrix[0, 1] <= loss
+        years = end-start
+        rows.append(dict(start=start, end=end, years=years,
+                         agriculture_net_km2=ag*km2, agriculture_pct=percent(ag, initial[0]),
+                         built_net_km2=built*km2, built_pct=percent(built, initial[1]),
+                         agriculture_to_built_km2=matrix[0, 1]*km2,
+                         agriculture_gain_km2=gain*km2, agriculture_loss_km2=loss*km2,
+                         agriculture_net_km2_per_year=ag*km2/years,
+                         built_net_km2_per_year=built*km2/years,
+                         conversion_km2_per_year=matrix[0, 1]*km2/years))
+        if (start, end) == (1985, 2022):
+            save_matrix(matrix, km2)
+    table = pd.DataFrame(rows)
+    table.to_csv(STATS / "change_statistics.csv", index=False, float_format="%.8f")
+    print(table.round(5).to_string(index=False))
+
+
+def save_matrix(matrix, km2):
+    counts = pd.DataFrame(matrix, index=NAMES, columns=NAMES)
+    shares = counts.div(counts.sum(axis=1).replace(0, np.nan), axis=0)*100
+    assert np.allclose(shares.dropna().sum(axis=1), 100)
+    for unit, table in [("km2", counts*km2), ("row_percent", shares)]:
+        table.to_csv(STATS / f"transition_1985_2022_{unit}.csv",
+                     index_label="1985_to_2022", float_format="%.8f")
+
+
 if __name__ == "__main__":
     STATS.mkdir(parents=True, exist_ok=True)
     layers, profile, km2 = load_layers()
     annual_statistics(layers, km2)
+    compare(layers, profile, km2)
