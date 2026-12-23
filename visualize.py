@@ -252,6 +252,41 @@ def charts():
     ax.margins(x=.13,y=.025)
     save(fig,"charts","ranking")
 
+
+def signed_pct(value):
+    return ("+" if value > 0 else "−" if value < 0 else "")+"%"+tr(abs(value))
+
+
+def summary():
+    changes = pd.read_csv(STATS/"change_statistics.csv")
+    row = changes.query("start == 1985 and end == 2022").iloc[0]
+    built = annual("area_km2").iloc[:,1]
+    fig = page("Nil Deltası’nda kentsel büyüme ve tarım alanı değişimi",
+               "1985–2022    /    Arazi örtüsü karşılaştırması    /    Yapılaşma göstergesi: geçirimsiz yüzeyler", (16,9))
+    for i, year in enumerate([1985,2022]):
+        draw_map(fig.add_axes([.035+i*.33,.305,.315,.49]),year,True)
+    key = fig.add_axes([.04,.19,.64,.1])
+    key.axis("off")
+    legend(key, loc="center", ncol=3, fontsize=12, columnspacing=3)
+    fig.text(.045,.115,"Yeni tarım alanları, kaybedilen tarım alanlarından daha genişti.",
+             size=13,weight="bold",color=COLORS[3])
+    fig.text(.045,.075,f"Yeni tarım alanı: {tr(row.agriculture_gain_km2)} km²     /     Tarım alanı kaybı: {tr(row.agriculture_loss_km2)} km²",
+             size=11,color=MUTED)
+    metrics = [("Yapılaşmış alan değişimi",signed_pct(row.built_pct),COLORS[1]),
+               ("Tarım alanında net değişim",signed_pct(row.agriculture_pct),COLORS[3]),
+               ("Tarımdan yapılaşmaya dönüşüm",tr(row.agriculture_to_built_km2)+" km²",INK)]
+    for i,(title,value,color) in enumerate(metrics):
+        y = .79-.14*i
+        fig.text(.716,y,title,size=12,color=MUTED)
+        fig.text(.716,y-.065,value,weight="bold",size=24,color=color)
+    fig.text(.716,.35,"Yapılaşmış alan (km²)",size=12,weight="bold")
+    ax = axes(fig,(.757,.13,.202,.19))
+    ax.plot(YEARS,built,"s-",color=COLORS[1],lw=2.6)
+    ax.set(xticks=YEARS,ylim=(0,built.max()*1.15))
+    ax.tick_params(labelsize=9)
+    save(fig,"summary","nile_delta_1985_2022")
+
 if __name__ == "__main__":
-    maps()
-    charts()
+    for task in sys.argv[1:] or ["maps", "charts", "summary"]:
+        {"maps": maps, "charts": charts, "summary": summary}[task]()
+
