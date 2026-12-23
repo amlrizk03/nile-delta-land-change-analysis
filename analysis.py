@@ -43,16 +43,18 @@ def load_layers():
                 raise ValueError(f"Unexpected grid or metadata: {year}")
             data = ds.read(1, masked=True).filled(0)
             data[data == 250] = 0
-            codes = set(np.flatnonzero(np.bincount(data.ravel()))) - {0}
-            if not codes <= CODES or data[~inside].any():
+            # Avoid a full-size int64 copy of the raster for a histogram.
+            grouped = lookup[data]
+            if np.any((data != 0) & ((grouped == 0) | ~inside)):
                 raise ValueError(f"Unexpected class or footprint: {year}")
             common &= data != 0
-            layers[year] = lookup[data]
+            layers[year] = grouped
             profile = ds.profile.copy()
     if not common.any():
         raise ValueError("No common pixels")
+    missing = inside & ~common
     for layer in layers.values():
-        layer[~common] = 0
+        layer[missing] = 0
     km2 = abs(profile["transform"].determinant) / 1_000_000
     print("Common pixels:", common.sum(), "Excluded:", inside.sum()-common.sum(), flush=True)
     return layers, profile, km2

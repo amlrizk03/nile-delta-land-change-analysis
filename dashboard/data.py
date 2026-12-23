@@ -13,8 +13,6 @@ import streamlit as st
 from analysis import NAMES, ROOT, STATS, YEARS, load_layers
 
 
-
-
 def png(array):
     buffer = io.BytesIO()
     Image.fromarray(array).save(buffer, format="PNG")
@@ -26,8 +24,8 @@ def backdrop(profile):
     t = profile["transform"]
     width, height = profile["width"], profile["height"]
     dst = np.zeros((900, 1800), dtype="uint8")
-    affine = rio.transform.from_bounds(t.c-width*15, t.f-height*37.5,
-                                       t.c+width*45, t.f+height*7.5, 1800, 900)
+    affine = rio.transform.from_bounds(t.c-width*t.a/2, t.f+height*t.e*1.25,
+                                       t.c+width*t.a*1.5, t.f-height*t.e/4, 1800, 900)
     for file in sorted((ROOT/"data/raw").glob("*20002022*.tif")):
         with rio.open(file) as src:
             reproject(rio.band(src, 23), dst, dst_transform=affine, dst_crs=profile["crs"],
@@ -35,11 +33,25 @@ def backdrop(profile):
     return png(np.select([dst == 210, dst == 190, dst == 20], [1,2,3], 0).astype("uint8"))
 
 
-@st.cache_data(show_spinner=False)
+def conversion_count(start, end):
+    """Bound temporary Boolean arrays to a few MB, not the entire raster."""
+    count = 0
+    for row in range(0, len(start), 128):
+        section = slice(row, row+128)
+        count += np.count_nonzero((start[section] == 1) & (end[section] == 2))
+    return count
+
+
+@st.cache_data(show_spinner=False, max_entries=1)
 def atlas(version):
+    with rio.Env(GDAL_CACHEMAX=128 * 1024**2):
+        return build_atlas()
+
+
+def build_atlas():
     tables = {p.stem: p.read_text(encoding="utf-8-sig") for p in STATS.glob("*.csv")}
-    annual = pd.read_csv(STATS/"land_cover_statistics.csv")
-    periods = pd.read_csv(STATS/"change_statistics.csv")
+    annual = pd.read_csv(io.StringIO(tables["land_cover_statistics"]))
+    periods = pd.read_csv(io.StringIO(tables["change_statistics"]))
     values = {y: annual[annual.year == y].set_index("category").loc[NAMES, "area_km2"].tolist()
               for y in YEARS}
     layers, profile, area = load_layers()
@@ -52,17 +64,17 @@ def atlas(version):
 
     conversions = {f"{r.start}-{r.end}": r.agriculture_to_built_km2 for r in periods.itertuples()}
     for a in YEARS:
-        farm = layers[a] == 1
         for b in YEARS:
             key = f"{a}-{b}"
             if a != b and key not in conversions:
-                conversions[key] = np.count_nonzero(farm & (layers[b] == 2))*area
+                conversions[key] = conversion_count(layers[a], layers[b])*area
+    del layers
 
     cells = json.loads((STATS/"grid_5km.geojson").read_text())["features"]
     # Original equal-area squares, reconstructed from their projected centres.
     matrix = {}
     for unit in ["km2", "row_percent"]:
-        df = pd.read_csv(STATS/f"transition_1985_2022_{unit}.csv", index_col=0)
+        df = pd.read_csv(io.StringIO(tables[f"transition_1985_2022_{unit}"]), index_col=0)
         matrix[unit] = df.loc[NAMES, NAMES].values.tolist()
     return json.dumps(dict(years=YEARS, values=values, periods=periods.to_dict("records"),
                            conversions=conversions, images=images, matrix=matrix, csv=tables,
