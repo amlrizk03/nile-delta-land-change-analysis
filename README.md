@@ -2,6 +2,8 @@
 
 Nil Deltası'nda Kentsel Büyüme ve Tarım Alanlarının Zamansal Değişiminin CBS ile Analizi (1985–2022)
 
+[Canlı Uygulama](https://amlrizk03.github.io/nile-delta-land-change-analysis/)
+
 ![NileDelta Genel Bakış ekranında 2022 arazi örtüsü, sınıf dağılımı ve zamansal değişim grafikleri](docs/screenshots/overview.png)
 
 ## Proje Hakkında
