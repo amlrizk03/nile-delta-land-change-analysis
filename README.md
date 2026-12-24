@@ -93,7 +93,7 @@ Yapılaşmaya dönüşen alan, toplam **2.106,69 km²** tarım kaybının bir pa
 Windows CMD’de Git, 64 bit Python 3.12 ve internet bağlantısı gerekir. Sürümü `python --version` ile kontrol edin.
 
 ```bat
-git -c safe.directory=D:/CBS_Project/NileDelta clone https://github.com/amlrizk03/nile-delta-land-change-analysis.git
+git clone https://github.com/amlrizk03/nile-delta-land-change-analysis.git
 cd nile-delta-land-change-analysis
 python -m venv .venv
 .venv\Scripts\activate.bat
