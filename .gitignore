@@ -20,3 +20,4 @@ outputs/statistics/*
 !outputs/figures/
 outputs/figures/maps/cover_*.png
 outputs/figures/charts/*.png
+static/pressure/

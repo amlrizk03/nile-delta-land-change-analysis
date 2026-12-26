@@ -1,7 +1,7 @@
-﻿const $ = s=>document.querySelector(s), years=D.years, first=years[0], last=years.at(-1)
+const $ = s=>document.querySelector(s), years=D.years, first=years[0], last=years.at(-1)
 const colors=['#509c62','#c65d3b','#397db7','#0d4647','#d9bc88','#a5aab0']
 const names=['Tarım alanları','Yapılaşmış alanlar','Su alanları','Doğal bitki örtüsü','Çıplak arazi','Diğer']
-const pages=['Genel Bakış','Harita Gezgini','Yıl Karşılaştırması','Değişim Analizi','Mekânsal Analiz','Metodoloji']
+const pages=['Genel Bakış','Harita Gezgini','Yıl Karşılaştırması','Değişim Analizi','Mekânsal Analiz','Metodoloji','Kentsel Baskı Analizi']
 const paths=[
 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
 'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16 M15 5v16',
@@ -80,7 +80,8 @@ function show(index){
  <nav>${pages.map((p,i)=>`<button class="${index==i?'active':''}" onclick="show(${i})">${icon(i)}${p}</button>`).join('')}</nav>
  <footer>${icon(4)}<div>GLC_FCS30D · 30 m<small>1985–2022</small></div></footer>`
  $('main').innerHTML=`<button class="menu" onclick="document.body.classList.toggle('open')">${icon(16)} NileDelta</button>`+
- [overview,explorer,comparison,charts,spatial,method][index]()
+ [overview,explorer,comparison,charts,spatial,method,pressurePage][index]()
+ if(index===6) loadPressure()
  if($('#geo')) startMap(index)
  if(index===3) setupCharts()
  window.scrollTo(0,0)

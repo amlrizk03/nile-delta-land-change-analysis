@@ -7,6 +7,7 @@ import numpy as np
 import rasterio as rio
 from PIL import Image
 
+from pressure_web import export_pressure
 from dashboard.data import ROOT, build_atlas
 
 DOCS = ROOT / "docs"
@@ -39,6 +40,7 @@ def export():
         raise SystemExit("Kaynak veriler eksik. Önce python download.py çalıştırın.")
     with rio.Env(GDAL_CACHEMAX=128 * 1024**2):
         data = json.loads(build_atlas())
+    export_pressure()
     MAPS.mkdir(parents=True, exist_ok=True)
     data["images"] = {year: save_layer(year, url) for year, url in data["images"].items()}
     data["context"] = save_layer("context", data["context"])
@@ -64,6 +66,7 @@ def export():
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
 <title>NileDelta · Arazi Değişim Analizi</title>
 <style>{css}</style>
 </head>
@@ -84,7 +87,7 @@ show(0)
 """
     (DOCS / "index.html").write_text(html, encoding="utf-8", newline="\n")
     (DOCS / ".nojekyll").touch()
-    files = [DOCS / "index.html", *MAPS.glob("*.png")]
+    files = [DOCS / "index.html", *MAPS.glob("*.png"), *(DOCS/"assets/pressure").glob("*")]
     print("Static site (bytes):", sum(p.stat().st_size for p in files))
 
 

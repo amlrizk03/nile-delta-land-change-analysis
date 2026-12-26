@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
 <title>NileDelta · Arazi Değişim Analizi</title>
 <style>*{box-sizing:border-box}body{margin:0;color:#172e29;background:#f5f7f5;font:15px "Segoe UI",Arial,sans-serif;--dark:#123d36;--line:#e0e8e4;--muted:#586f67;--side:222px}
 aside{background:#103b34;color:white;position:fixed;inset:0 auto 0 0;width:var(--side);display:flex;flex-direction:column;padding:31px 14px 20px;z-index:5;overflow:auto}
@@ -96,6 +97,16 @@ a{color:#176a58}.methods section{padding:25px}.methods p{line-height:1.75}
 .metric>div{min-height:38px}
 @media(min-width:1201px) and (max-width:1400px){.metric{padding:14px}.metric>div{min-height:38px;font-size:13px}}
 
+#pressure{display:grid;gap:18px;min-width:0}
+#pressure summary{cursor:pointer;font-weight:650;font-size:17px}
+#pressure details .metrics{margin-top:16px}
+#pressure .filters button{margin-left:auto}
+#pressure p{font-size:13px}
+.pressureBar{font-size:13px;margin:16px 0}
+.pressureBar div{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.pressureBar div+div{margin-top:7px;background:#edf1ee;height:8px;border-radius:3px;overflow:hidden}
+.pressureBar i{height:100%}
+@media(max-width:1100px){#pressure .split,#pressure .three{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -110,7 +121,7 @@ D.cells = rows.map(row => Object.fromEntries(row.split(',').map((v,i) =>
 const $ = s=>document.querySelector(s), years=D.years, first=years[0], last=years.at(-1)
 const colors=['#509c62','#c65d3b','#397db7','#0d4647','#d9bc88','#a5aab0']
 const names=['Tarım alanları','Yapılaşmış alanlar','Su alanları','Doğal bitki örtüsü','Çıplak arazi','Diğer']
-const pages=['Genel Bakış','Harita Gezgini','Yıl Karşılaştırması','Değişim Analizi','Mekânsal Analiz','Metodoloji']
+const pages=['Genel Bakış','Harita Gezgini','Yıl Karşılaştırması','Değişim Analizi','Mekânsal Analiz','Metodoloji','Kentsel Baskı Analizi']
 const paths=[
 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
 'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16 M15 5v16',
@@ -189,7 +200,8 @@ function show(index){
  <nav>${pages.map((p,i)=>`<button class="${index==i?'active':''}" onclick="show(${i})">${icon(i)}${p}</button>`).join('')}</nav>
  <footer>${icon(4)}<div>GLC_FCS30D · 30 m<small>1985–2022</small></div></footer>`
  $('main').innerHTML=`<button class="menu" onclick="document.body.classList.toggle('open')">${icon(16)} NileDelta</button>`+
- [overview,explorer,comparison,charts,spatial,method][index]()
+ [overview,explorer,comparison,charts,spatial,method,pressurePage][index]()
+ if(index===6) loadPressure()
  if($('#geo')) startMap(index)
  if(index===3) setupCharts()
  window.scrollTo(0,0)
@@ -352,11 +364,11 @@ function filterLayer(layer,id){
 }
 function startMap(page){
  const canvas=$('#geo'),ctx=canvas.getContext('2d'),wrap=$('.mapwrap'),box=$('.map')
- const grid=page===4,swipe=page===2
+ const pressure=page===6,grid=page===4,swipe=page===2
  let w,h,s,x,y,background,layer,other,original,request=0,zoom=1,dx=0,dy=0,alpha=1,split=.5,drag,selected
  const info=$('#info'),scale=$('.scale'),divider=$('#divider')
  const places=$('#places'),visible=$('#visible')
- places.checked=page===0 || page===1
+ places.checked=pressure || page===0 || page===1
  function drawCities(){
   ctx.save()
   ctx.font='600 '+(w<530?11:13)+'px "Segoe UI", sans-serif'
@@ -381,14 +393,14 @@ function startMap(page){
   draw()
  }
  function draw(){
-  if(!background||!w)return
+  if(!background||!w||!h)return
   const availableWidth=w>=550?w-80:w
   s=Math.min(availableWidth/D.width,(h-(w<550?88:0))/D.height)*.94*zoom
   x=(w-D.width*s)/2+dx;y=(h-D.height*s)/2+dy
   ctx.fillStyle='#f4f1e8';ctx.fillRect(0,0,w,h)
   ctx.imageSmoothingEnabled=true
   ctx.drawImage(background,x-D.width*s/2,y-D.height*s/4,D.width*s*2,D.height*s*1.5)
-  ctx.imageSmoothingEnabled=zoom<3
+  ctx.imageSmoothingEnabled=!pressure&&zoom<3
   if(grid&&visible.checked){
    for(const p of D.cells){
     const a=x+(p.x_m-2500-D.left)*s,b=y+(D.top-p.y_m-2500)*s
@@ -431,6 +443,25 @@ function startMap(page){
  async function update(){
   const token=++request
   const a=swipe?$('#left').value:$('#year')?.value,b=$('#right')?.value
+  if(pressure){
+   info.hidden=true
+   original=layer=null
+   draw()
+   const field=$('#factor').selectedIndex
+   pressureStats(a,field)
+   try{
+    const [bg,data]=await Promise.all([decode('context'),pressureLayer(a)])
+    if(token!==request)return
+    background=bg.canvas
+    original=data
+    layer=paintPressure(data,field)
+    $('#status').textContent='Yaklaşık 180 m örnekleme · Bilgi için haritaya tıklayın.'
+    draw()
+   }catch(error){
+    if(token===request)$('#status').textContent='Harita yüklenemedi.'
+   }
+   return
+  }
   if(swipe){
    for(const [id,except] of [['left',b],['right',a]])
     for(const option of $('#'+id).options)option.disabled=option.value===except
@@ -446,7 +477,7 @@ function startMap(page){
   if(two)other=two.canvas
   draw()
  }
- for(const id of ['year','left','right','filter'])if($('#'+id))$('#'+id).onchange=update
+ for(const id of ['year','left','right','filter','factor'])if($('#'+id))$('#'+id).onchange=update
  if($('#alpha'))$('#alpha').oninput=e=>{alpha=1-e.target.value/100;$('output').textContent='%'+e.target.value;draw()}
  const controls=document.querySelectorAll('.tools button')
  controls[0].onclick=()=>zoomAt(1.5);controls[1].onclick=()=>zoomAt(1/1.5)
@@ -464,7 +495,7 @@ function startMap(page){
   if(!s)return
   const [u,v]=position(e)
   let label=''
-  if(visible.checked&&alpha>0&&!grid&&original&&!swipe){
+  if(!pressure&&visible.checked&&alpha>0&&!grid&&original&&!swipe){
    const a=Math.floor((u-D.left)/D.width*original.canvas.width),b=Math.floor((D.top-v)/D.height*original.canvas.height)
    if(a>=0&&a<original.canvas.width){
     const id=original.ids[b*original.canvas.width+a]
@@ -479,6 +510,11 @@ function startMap(page){
  canvas.onpointerup=e=>{
   const click=drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<5
   drag=null
+  if(pressure&&click&&original&&visible.checked&&alpha>0){
+   info.innerHTML=inspectPressure(original,...position(e))
+   info.hidden=false
+   return
+  }
   if(!grid||!click||!visible.checked)return
   if(!s)return
   const [u,v]=position(e)
@@ -501,6 +537,137 @@ function startMap(page){
  resize();update()
 }
 
+
+const pressurePath=D.pressurePath||'assets/pressure/'
+const levels=['Çok düşük','Düşük','Orta','Yüksek','Çok yüksek']
+const ramp=['#fff3bd','#fec46b','#f47a44','#c33145','#650c42','#ccd4d0','#49576a']
+const fields=['Maruziyet indeksi','Kentsel yakınlık','Geçmiş kentsel büyüme','Kentsel yoğunluk']
+let report,previewYear,previewPromise
+
+function pressurePage(){
+ return heading('Tarım Alanlarının Kentsel Baskıya Maruziyeti','Nil Deltası · Tarım alanları arasındaki göreli baskı')+
+ '<div id="pressure">Veriler yükleniyor…</div>'
+}
+
+async function loadPressure(){
+ const root=$('#pressure')
+ try{
+  report??=await (await fetch(pressurePath+'report.json')).json()
+  if(!root.isConnected)return
+  root.innerHTML=`<div class="metrics"></div>
+   <div class="filters"><label>Referans yılı <select id="year">${years.slice(1).reverse().map(y=>`<option>${y}</option>`).join('')}</select></label>
+   <label>Katman <select id="factor">${fields.map(f=>`<option>${f}</option>`).join('')}</select></label>
+   <label>Saydamlık <input type="range" id="alpha" value="0" min="0" max="100"><output>%0</output></label>
+   <button id="pressureCsv">${icon(15)} CSV indir</button></div>
+   <div class="split">${mapBox().replace('Arazi örtüsü','Katman')}
+   ${card('Tarım alanı dağılımı','<div id="areas"></div><p id="status" role="status"></p>')}</div>
+   ${validationPanel()}
+   ${card('Yöntem',`<p>İndeks = 100 × (0,40 × yakınlık + 0,35 × büyüme + 0,25 × yoğunluk). Ağırlıklar sezgiseldir.
+   Yakınlık, en yakın geçirimsiz yüzeye uzaklıkla üstel azalır (1 km). Büyüme, 1 km yarıçapta önceki gözlemden bu yana yeni geçirimsiz alanın yıllık payıdır. Yılda %1 ve üzeri tam puan alır. Yoğunluk, 500 m yarıçapta geçirimsiz alan payıdır. Yalnız geçerli gözlemler kullanılır.</p>
+   <p>Bu indeks, tarım alanlarının kentsel baskıya göre göreli maruziyetini göstermektedir. Kesin bir gelecek tahmini veya dönüşüm olasılığı değildir.</p>`)}`
+  $('#pressureCsv').onclick=downloadPressure
+  startMap(6)
+ }catch(error){root.textContent='Baskı verileri yüklenemedi.'}
+}
+
+function pressureLayer(year){
+ if(year!==previewYear){
+  previewYear=year
+  previewPromise=(async()=>{
+   const img=new Image()
+   img.src=pressurePath+year+'.png'
+   await img.decode()
+   const canvas=document.createElement('canvas')
+   canvas.width=img.width;canvas.height=img.height
+   const ctx=canvas.getContext('2d')
+   ctx.drawImage(img,0,0)
+   const w=img.width/2,h=img.height
+   return {w,h,a:ctx.getImageData(0,0,w,h).data,b:ctx.getImageData(w,0,w,h).data}
+  })()
+ }
+ return previewPromise
+}
+
+function factors(a,b,i){
+ return [Math.exp(-(256*a[i+1]+a[i+2])/report.decay),
+         Math.min(1,b[i+1]/2000/report.saturation),b[i+2]/250]
+}
+
+function paintPressure({a,b,w,h},field){
+ const canvas=document.createElement('canvas')
+ canvas.width=w;canvas.height=h
+ const ctx=canvas.getContext('2d'),img=ctx.createImageData(w,h)
+ const palette=ramp.map(s=>parseInt(s.slice(1),16))
+ for(let i=0;i<a.length;i+=4){
+  let id=a[i]
+  if(!id)continue
+  if(id<=5&&field)id=Math.min(5,1+Math.floor(5*factors(a,b,i)[field-1]))
+  const rgb=palette[id-1]
+  img.data[i]=rgb>>16;img.data[i+1]=(rgb>>8)&255;img.data[i+2]=rgb&255;img.data[i+3]=255
+ }
+ ctx.putImageData(img,0,0)
+ return canvas
+}
+
+function inspectPressure({w,h,a,b},u,v){
+ const x=Math.floor((u-D.left)*w/D.width),y=Math.floor((D.top-v)*h/D.height)
+ if(x<0||x>=w||y<0||y>=h)return 'Çalışma alanı dışında'
+ const i=4*(y*w+x),id=a[i]
+ if(!id||id>5)return id===6?'Tarım dışı':id===7?'Veri yok':'Çalışma alanı dışında'
+ const east=D.left+30*(.5+Math.floor((x+.5)*D.width/w/30))
+ const north=D.top-30*(.5+Math.floor((y+.5)*D.height/h/30))
+ const parts=factors(a,b,i).map((f,j)=>report.weights[j]*f)
+ return `<b>${levels[id-1]} · ≈ ${fmt(b[i]/2,1)} / 100</b><br>
+ Örnek merkezi · LAEA ${east} / ${north} m<br>
+ Uzaklık ≈ ${fmt(256*a[i+1]+a[i+2],0)} m<br>
+ Yoğunluk ≈ ${pct(b[i+2]/2.5)} · Büyüme ≈ ${pct(b[i+1]/20)}/yıl<br>
+ En büyük katkı ≈ ${fields[1+parts.indexOf(Math.max(...parts))]}`
+}
+
+function pressureBar(label,value,width,color){
+ return `<div class="pressureBar"><div>${label}<b>${value}</b></div><div><i style="background:${color};width:${width}%"></i></div></div>`
+}
+
+function pressureStats(year,field){
+ const r=report.summary[year]
+ $('#pressure .metrics').innerHTML=metric(6,'Toplam Tarım Alanı',fmt(r.total),'km²',year+' · Referans yılı')+
+ metric(7,'Yüksek Baskı Altındaki Alan',fmt(r.area[3]),'km²','60 ≤ indeks < 80')+
+ metric(8,'Çok Yüksek Baskı Altındaki Alan',fmt(r.area[4]),'km²','80 ≤ indeks ≤ 100')+
+ metric(9,'Yüksek ve Çok Yüksek Baskı Oranı',pct(r.percent[3]+r.percent[4]),'','Puanlanan tarım alanı içinde')
+ $('#areas').innerHTML=levels.map((l,k)=>pressureBar(l,fmt(r.area[k])+' km² · '+pct(r.percent[k]),r.percent[k],ramp[k])).join('')+
+ `<p>Puanlanan alan · ${fmt(r.eligible)} km²</p><p>${field?'Harita seçilen faktörün 0–100 ölçeğindeki katkı öncesi puanını gösterir. Grafik indekse aittir.':'Alanlar 30 m çözünürlükte hesaplandı.'}</p>`
+ $('#status').textContent='Harita yükleniyor…'
+ $('.legend').innerHTML=[...levels,'Tarım dışı','Veri yok'].map((l,i)=>`<span><em style="background:${ramp[i]}"></em>${l}${i<5?' '+20*i+(i===4?'–':'–<')+20*(i+1):''}</span>`).join('')
+}
+
+function validationPanel(){
+ const periods=Object.entries(report.validation).map(([year,r])=>{
+  const m=r.models.initial
+  const bars=m.rates.map((v,k)=>pressureBar(levels[k],v==null?'—':pct(100*v),100*v,ramp[k])).join('')
+  const models=['initial','distance','equal'].map((key,i)=>{
+   const v=r.models[key]
+   return pressureBar(['İndeks','Yakınlık','Eşit ağırlık'][i],fmt(v.ap,4),v.ap*100,'#286052')
+  }).join('')
+  return `<section><h2>${year}–${years[years.indexOf(+year)+1]}${+year===2015?' · Son test':''}</h2>
+   <p>Uygun / değerlendirilen alan (km²)<br>${fmt(r.eligible,4)} / ${fmt(r.evaluated,4)}</p>
+   <p>Dönüşüm · ${pct(100*m.prevalence)}</p>${bars}
+   <h3>Ortalama kesinlik (AP)</h3>${models}
+   <p>İlk %20 içinde yakalanan dönüşüm oranı · ${pct(100*m.top20)} (${fmt(m.lift20)} kat).</p>
+   <p>${m.ap>r.models.distance.ap?'İndeks yakınlıktan daha yüksek AP verdi.':'İndeks yakınlığı AP açısından geçemedi.'}</p></section>`
+ }).join('')
+ return `<section><details><summary>Tarihsel Doğrulama</summary>
+ <p>Referans yılındaki tarım alanlarının bir sonraki gözlemde geçirimsiz yüzeye dönüşme oranları aşağıdadır. AP, sıralama başarısını özetler (0–1). İlk iki dönem geliştirme için kullanıldı. Son dönem ayrı tutuldu.</p>
+ <div class="metrics three">${periods}</div>
+ <p>Aynı Landsat ürününün zamansal tutarlılık işlemleri ve komşu piksellerin benzerliği nedeniyle bu, geriye dönük iç doğrulamadır. Bağımsız saha doğrulaması değildir. 2022 sonrası gözlem yoktur.</p></details></section>`
+}
+
+function downloadPressure(){
+ const y=$('#year').value,r=report.summary[y]
+ const rows=levels.map((l,k)=>[y,l,r.area[k].toFixed(4),r.percent[k].toFixed(6),r.eligible.toFixed(4)].join(','))
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob(['\uFEFFYıl,Sınıf,Alan_km2,Oran_yüzde,Puanlanan_km2\n'+rows.join('\n')],{type:'text/csv;charset=utf-8'}))
+ a.download='kentsel_baski_'+y+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+}
 
 show(0)
 </script>

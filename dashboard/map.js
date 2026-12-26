@@ -1,4 +1,4 @@
-﻿const densityColors=['#fff5db','#fbd38a','#f99c50','#e35a32','#b02d25','#751a27']
+const densityColors=['#fff5db','#fbd38a','#f99c50','#e35a32','#b02d25','#751a27']
 const densityBins=[0,0.25,1,3,6]
 const density=v=>v==null?'#a3afb2':densityColors[densityBins.filter(t=>v>t).length]
 function mapBox(mode='normal'){
@@ -53,11 +53,11 @@ function filterLayer(layer,id){
 }
 function startMap(page){
  const canvas=$('#geo'),ctx=canvas.getContext('2d'),wrap=$('.mapwrap'),box=$('.map')
- const grid=page===4,swipe=page===2
+ const pressure=page===6,grid=page===4,swipe=page===2
  let w,h,s,x,y,background,layer,other,original,request=0,zoom=1,dx=0,dy=0,alpha=1,split=.5,drag,selected
  const info=$('#info'),scale=$('.scale'),divider=$('#divider')
  const places=$('#places'),visible=$('#visible')
- places.checked=page===0 || page===1
+ places.checked=pressure || page===0 || page===1
  function drawCities(){
   ctx.save()
   ctx.font='600 '+(w<530?11:13)+'px "Segoe UI", sans-serif'
@@ -82,14 +82,14 @@ function startMap(page){
   draw()
  }
  function draw(){
-  if(!background||!w)return
+  if(!background||!w||!h)return
   const availableWidth=w>=550?w-80:w
   s=Math.min(availableWidth/D.width,(h-(w<550?88:0))/D.height)*.94*zoom
   x=(w-D.width*s)/2+dx;y=(h-D.height*s)/2+dy
   ctx.fillStyle='#f4f1e8';ctx.fillRect(0,0,w,h)
   ctx.imageSmoothingEnabled=true
   ctx.drawImage(background,x-D.width*s/2,y-D.height*s/4,D.width*s*2,D.height*s*1.5)
-  ctx.imageSmoothingEnabled=zoom<3
+  ctx.imageSmoothingEnabled=!pressure&&zoom<3
   if(grid&&visible.checked){
    for(const p of D.cells){
     const a=x+(p.x_m-2500-D.left)*s,b=y+(D.top-p.y_m-2500)*s
@@ -132,6 +132,25 @@ function startMap(page){
  async function update(){
   const token=++request
   const a=swipe?$('#left').value:$('#year')?.value,b=$('#right')?.value
+  if(pressure){
+   info.hidden=true
+   original=layer=null
+   draw()
+   const field=$('#factor').selectedIndex
+   pressureStats(a,field)
+   try{
+    const [bg,data]=await Promise.all([decode('context'),pressureLayer(a)])
+    if(token!==request)return
+    background=bg.canvas
+    original=data
+    layer=paintPressure(data,field)
+    $('#status').textContent='Yaklaşık 180 m örnekleme · Bilgi için haritaya tıklayın.'
+    draw()
+   }catch(error){
+    if(token===request)$('#status').textContent='Harita yüklenemedi.'
+   }
+   return
+  }
   if(swipe){
    for(const [id,except] of [['left',b],['right',a]])
     for(const option of $('#'+id).options)option.disabled=option.value===except
@@ -147,7 +166,7 @@ function startMap(page){
   if(two)other=two.canvas
   draw()
  }
- for(const id of ['year','left','right','filter'])if($('#'+id))$('#'+id).onchange=update
+ for(const id of ['year','left','right','filter','factor'])if($('#'+id))$('#'+id).onchange=update
  if($('#alpha'))$('#alpha').oninput=e=>{alpha=1-e.target.value/100;$('output').textContent='%'+e.target.value;draw()}
  const controls=document.querySelectorAll('.tools button')
  controls[0].onclick=()=>zoomAt(1.5);controls[1].onclick=()=>zoomAt(1/1.5)
@@ -165,7 +184,7 @@ function startMap(page){
   if(!s)return
   const [u,v]=position(e)
   let label=''
-  if(visible.checked&&alpha>0&&!grid&&original&&!swipe){
+  if(!pressure&&visible.checked&&alpha>0&&!grid&&original&&!swipe){
    const a=Math.floor((u-D.left)/D.width*original.canvas.width),b=Math.floor((D.top-v)/D.height*original.canvas.height)
    if(a>=0&&a<original.canvas.width){
     const id=original.ids[b*original.canvas.width+a]
@@ -180,6 +199,11 @@ function startMap(page){
  canvas.onpointerup=e=>{
   const click=drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<5
   drag=null
+  if(pressure&&click&&original&&visible.checked&&alpha>0){
+   info.innerHTML=inspectPressure(original,...position(e))
+   info.hidden=false
+   return
+  }
   if(!grid||!click||!visible.checked)return
   if(!s)return
   const [u,v]=position(e)

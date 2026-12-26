@@ -1,4 +1,6 @@
-﻿import streamlit as st
+import shutil
+
+import streamlit as st
 from rasterio.errors import RasterioIOError
 from dashboard.data import ROOT, STATS, YEARS, atlas
 
@@ -37,12 +39,19 @@ def main():
         with st.expander("Dosya bilgisi"):
             st.text(str(error))
         return
+    # Serve the same lazy preview files as Pages, outside the iframe payload.
+    assets = ROOT/"static/pressure"
+    assets.mkdir(parents=True, exist_ok=True)
+    for source in (ROOT/"docs/assets/pressure").glob("*"):
+        target = assets/source.name
+        if not target.exists() or source.stat().st_mtime_ns != target.stat().st_mtime_ns:
+            shutil.copy2(source, target)
     css = (WEB/"style.css").read_text(encoding="utf-8-sig")
     scripts = "\n".join(p.read_text(encoding="utf-8-sig") for p in sorted(WEB.glob("*.js")))
     st.iframe(f"""<!doctype html><html lang="tr"><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <style>{css}</style><body><aside></aside><main></main>
-    <script>const D={data};{scripts}\nshow(0);</script></body></html>""",
+    <script>const D={data};D.pressurePath="app/static/pressure/";{scripts}\nshow(0);</script></body></html>""",
               height=700, alt="Nil Deltası arazi değişim analizi")
 
 

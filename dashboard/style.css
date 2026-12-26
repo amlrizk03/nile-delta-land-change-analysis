@@ -90,3 +90,13 @@ a{color:#176a58}.methods section{padding:25px}.methods p{line-height:1.75}
 .metric>div{min-height:38px}
 @media(min-width:1201px) and (max-width:1400px){.metric{padding:14px}.metric>div{min-height:38px;font-size:13px}}
 
+#pressure{display:grid;gap:18px;min-width:0}
+#pressure summary{cursor:pointer;font-weight:650;font-size:17px}
+#pressure details .metrics{margin-top:16px}
+#pressure .filters button{margin-left:auto}
+#pressure p{font-size:13px}
+.pressureBar{font-size:13px;margin:16px 0}
+.pressureBar div{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.pressureBar div+div{margin-top:7px;background:#edf1ee;height:8px;border-radius:3px;overflow:hidden}
+.pressureBar i{height:100%}
+@media(max-width:1100px){#pressure .split,#pressure .three{grid-template-columns:1fr}}
