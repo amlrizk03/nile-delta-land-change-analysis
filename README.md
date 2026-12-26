@@ -53,6 +53,7 @@ Yapılaşmaya dönüşen alan, toplam **2.106,69 km²** tarım kaybının bir pa
 
 ## Uygulama Özellikleri
 
+- [Kentsel Baskı Analizi](docs/methodology/agricultural-vulnerability.md) ile 1995, 2005, 2015 ve 2022 tarım alanlarında göreli maruziyet, tarihsel doğrulama ve CSV çıktısı
 - Yıl, sınıf ve saydamlık kontrolleriyle etkileşimli arazi örtüsü haritaları
 - İki yılın aynı ölçekte kaydırmalı karşılaştırması
 - Zamansal değişim, tarımsal kazanım ve kayıp grafikleri
@@ -63,7 +64,7 @@ Yapılaşmaya dönüşen alan, toplam **2.106,69 km²** tarım kaybının bir pa
 ## Uygulama Görselleri
 
 <details>
-<summary>Yıl Karşılaştırması ve Mekânsal Analiz ekranlarını göster</summary>
+<summary>Yıl Karşılaştırması, Mekânsal Analiz ve Kentsel Baskı Analizi ekranlarını göster</summary>
 
 ### Yıl Karşılaştırması
 
@@ -72,6 +73,10 @@ Yapılaşmaya dönüşen alan, toplam **2.106,69 km²** tarım kaybının bir pa
 ### Mekânsal Analiz
 
 ![Tarımdan yapılaşmaya dönüşen alanların hücre bazında dağılımı ve sıralaması](docs/screenshots/spatial-analysis.png)
+
+### Kentsel Baskı Analizi
+
+![2022 tarım alanlarının kentsel baskıya maruziyeti](docs/screenshots/pressure.png)
 
 </details>
 
@@ -82,6 +87,7 @@ Yapılaşmaya dönüşen alan, toplam **2.106,69 km²** tarım kaybının bir pa
 | Python | Veri hazırlama ve analiz |
 | Requests | Zenodo’dan seçili dosyaların HTTP Range ile indirilmesi |
 | Rasterio | GeoTIFF işlemleri ve koordinat dönüşümleri |
+| SciPy | Öklid uzaklığı, dairesel komşuluklar ve sıra korelasyonu |
 | NumPy | Piksel karşılaştırmaları ve alan hesapları |
 | Pandas | İstatistik tabloları ve CSV çıktıları |
 | Matplotlib ve Pillow | Haritalar, grafikler ve ön izlemeler |
@@ -117,6 +123,15 @@ python previews.py
 python visualize.py
 ```
 
+Kentsel baskı önizlemeleri depoda hazırdır. Ham ve işlenmiş rasterlardan yeniden üretmek için sırasıyla çalıştırın.
+
+```bat
+python vulnerability.py
+python pressure.py
+python backtest.py
+python export_web.py
+```
+
 Uygulamayı başlatın.
 
 ```bat
@@ -136,7 +151,7 @@ python -m streamlit run app.py
 
 ## Veri Doğruluğu ve Sınırlamalar
 
-Sonuçlar yalnızca seçilen delta sınırındaki ortak geçerli alan için geçerlidir. Uydu tabanlı sınıflandırma belirsizlikleri özellikle 1995–2005 dönemindeki yüksek yapılaşma artışını etkileyebilir. Yapılaşma göstergesi olan geçirimsiz yüzeyler yolları da kapsar. Raster hizalaması ve alan hesapları teknik olarak kontrol edilmiştir. Sınıflar bağımsız saha verileriyle doğrulanmamıştır.
+Değişim sonuçları ortak geçerli alanı kapsar. Kentsel baskı analizi her referans yılının kendi tarım maskesini kullanır. Uydu tabanlı sınıflandırma belirsizlikleri özellikle 1995–2005 dönemindeki yüksek yapılaşma artışını etkileyebilir. Yapılaşma göstergesi olan geçirimsiz yüzeyler yolları da kapsar. Raster hizalaması ve alan hesapları teknik olarak kontrol edilmiştir. Sınıflar bağımsız saha verileriyle doğrulanmamıştır.
 
 ## Kaynaklar
 
