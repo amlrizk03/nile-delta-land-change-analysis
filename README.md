@@ -76,7 +76,7 @@ Yapılaşmaya dönüşen alan, toplam **2.106,69 km²** tarım kaybının bir pa
 
 ### Kentsel Baskı Analizi
 
-![2022 tarım alanlarının kentsel baskıya maruziyeti](docs/screenshots/pressure.png)
+![2022 kentsel baskı haritası ve seçilen örnek noktanın puanına katkılar](docs/screenshots/pressure.png)
 
 </details>
 

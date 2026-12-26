@@ -87,7 +87,7 @@ function inspectPressure({w,h,a,b},u,v){
  <div>Yerleşim Alanına Uzaklık <b>${fmt(256*a[i+1]+a[i+2],0)} m</b></div>
  <div>Çevresel Yapılaşma Yoğunluğu <b>${pct(b[i+2]/2.5)}</b></div>
  <div>Geçmiş Yapılaşma Artışı <b>${pct(b[i+1]/20)}/yıl</b></div>
- <div>Koordinatlar (LAEA) <b>${east} / ${north} m</b></div>
+ <div>Örnek koordinatları (LAEA) <b>${east} / ${north} m</b></div>
  <div class="contributions">Puan katkıları · En yüksek katkı <b>${dominant}</b></div>
  ${bars}<small>Yaklaşık 180 m aralıkla örneklenir. Yuvarlama nedeniyle katkıların toplamı puandan farklı olabilir.</small></div>`
 }

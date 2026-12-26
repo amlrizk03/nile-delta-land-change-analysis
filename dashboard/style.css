@@ -112,3 +112,4 @@ a{color:#176a58}.methods section{padding:25px}.methods p{line-height:1.75}
 #pressure .legend b{width:100%;text-align:center}
 #pressure .split{min-width:0}
 @media(max-width:800px){#pressure .map{height:360px}#pressure .filters label{gap:5px}#pressure .filters button{margin-left:0}#pressure .metric strong{font-size:17px}}
+#pressure #info:not([hidden]) + #coords{display:none}
