@@ -90,3 +90,26 @@ a{color:#176a58}.methods section{padding:25px}.methods p{line-height:1.75}
 .metric>div{min-height:38px}
 @media(min-width:1201px) and (max-width:1400px){.metric{padding:14px}.metric>div{min-height:38px;font-size:13px}}
 
+#pressure{display:grid;gap:18px;min-width:0}
+#pressure summary{cursor:pointer;font-weight:650;font-size:17px}
+#pressure details .metrics{margin-top:16px}
+#pressure .filters button{margin-left:auto}
+#pressure p{font-size:13px}
+.pressureBar{font-size:13px;margin:16px 0}
+.pressureBar div{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.pressureBar div+div{margin-top:7px;background:#edf1ee;height:8px;border-radius:3px;overflow:hidden}
+.pressureBar i{height:100%}
+@media(max-width:1100px){#pressure .split,#pressure .three{grid-template-columns:1fr}}
+#pressure #info{max-height:calc(100% - 24px);max-width:calc(100% - 24px);overflow:auto;bottom:12px;background:#fff;font-size:12px;line-height:1.45}
+.sample{width:306px;max-width:100%}
+.sample>div:not(.pressureBar){display:flex;justify-content:space-between;gap:6px;padding:2px 0}
+.sample .contributions{border-top:1px solid var(--line);margin-top:5px;padding-top:6px!important}
+.sample .pressureBar{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center;margin:5px 0;font-size:12px}
+.sample .pressureBar div+div{margin:0}
+.sample small{display:block;font-size:11px}
+#pressure .roc{margin:14px 0}
+#pressure .roc summary{font-size:14px}
+#pressure .legend b{width:100%;text-align:center}
+#pressure .split{min-width:0}
+@media(max-width:800px){#pressure .map{height:360px}#pressure .filters label{gap:5px}#pressure .filters button{margin-left:0}#pressure .metric strong{font-size:17px}}
+#pressure #info:not([hidden]) + #coords{display:none}
