@@ -1,9 +1,10 @@
-﻿"""Retrospective validation. Never use outcome validity in map statistics."""
+"""Retrospective validation. Never use outcome validity in map statistics."""
 import json
 
 import numpy as np
 import pandas as pd
 import rasterio as rio
+from scipy.stats import spearmanr
 
 from pressure import BREAKS, SATURATION, WEIGHTS, classify, factor, regional, score
 from vulnerability import DEST, YEARS, grid, proximity, read_year
@@ -57,6 +58,30 @@ def top_share(values):
     return np.where(tied, (target-above.sum())/tied.sum(), above)
 
 
+def rank_stability(year, stride=211):
+    """Systematic sample of eligible pixels for a descriptive rank comparison."""
+    with rio.open(DEST/f"{year}_class.tif") as src:
+        indices = np.flatnonzero(src.read(1))[::stride]
+
+    def sample(name):
+        return factor(year, name).ravel()[indices]
+
+    p = sample("proximity")
+    g = np.minimum(sample("growth")/SATURATION, 1)
+    d = sample("density")
+    base = score(p, g, d)
+    distances = sample("distance")
+    alternatives = {name: score(p, g, d, weights)
+                    for name, weights in (MODELS | DEVELOPMENT).items()}
+    for scale in (500, 2000):
+        alternatives[f"{scale}m"] = score(proximity(distances, scale), g, d)
+    alternatives["swap"] = score(p, np.minimum(sample("growth500")/SATURATION, 1),
+                                 sample("density1000"))
+    return dict(n=len(indices), stride=stride,
+                rho={name: float(spearmanr(base, values).statistic)
+                     for name, values in alternatives.items()})
+
+
 def experiment(year, end):
     affine, inside = grid()
     km = affine.a**2/1e6
@@ -92,6 +117,8 @@ def experiment(year, end):
                  overlap=np.minimum(reference, top_share(values)).sum()/reference.sum())
         result["models"][name] = m
         print(year, name, m["ap"], m["overlap"], flush=True)
+    if end != YEARS[-1]:
+        result["ranking"] = rank_stability(year)
     return result
 
 
