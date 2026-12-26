@@ -107,6 +107,18 @@ a{color:#176a58}.methods section{padding:25px}.methods p{line-height:1.75}
 .pressureBar div+div{margin-top:7px;background:#edf1ee;height:8px;border-radius:3px;overflow:hidden}
 .pressureBar i{height:100%}
 @media(max-width:1100px){#pressure .split,#pressure .three{grid-template-columns:1fr}}
+#pressure #info{max-height:calc(100% - 24px);max-width:calc(100% - 24px);overflow:auto;bottom:12px;background:#fff;font-size:12px;line-height:1.45}
+.sample{width:306px;max-width:100%}
+.sample>div:not(.pressureBar){display:flex;justify-content:space-between;gap:6px;padding:2px 0}
+.sample .contributions{border-top:1px solid var(--line);margin-top:5px;padding-top:6px!important}
+.sample .pressureBar{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center;margin:5px 0;font-size:12px}
+.sample .pressureBar div+div{margin:0}
+.sample small{display:block;font-size:11px}
+#pressure .roc{margin:14px 0}
+#pressure .roc summary{font-size:14px}
+#pressure .legend b{width:100%;text-align:center}
+#pressure .split{min-width:0}
+@media(max-width:800px){#pressure .map{height:360px}#pressure .filters label{gap:5px}#pressure .filters button{margin-left:0}#pressure .metric strong{font-size:17px}}
 </style>
 </head>
 <body>
@@ -458,7 +470,10 @@ function startMap(page){
     $('#status').textContent='Yaklaşık 180 m örnekleme · Bilgi için haritaya tıklayın.'
     draw()
    }catch(error){
-    if(token===request)$('#status').textContent='Harita yüklenemedi.'
+    if(token===request){
+     $('#status').innerHTML='Harita yüklenemedi. <button>Yeniden dene</button>'
+     $('#status button').onclick=update
+    }
    }
    return
   }
@@ -478,7 +493,7 @@ function startMap(page){
   draw()
  }
  for(const id of ['year','left','right','filter','factor'])if($('#'+id))$('#'+id).onchange=update
- if($('#alpha'))$('#alpha').oninput=e=>{alpha=1-e.target.value/100;$('output').textContent='%'+e.target.value;draw()}
+ if($('#alpha'))$('#alpha').oninput=e=>{alpha=1-e.target.value/100;if(pressure&&!alpha)info.hidden=true;$('output').textContent='%'+e.target.value;draw()}
  const controls=document.querySelectorAll('.tools button')
  controls[0].onclick=()=>zoomAt(1.5);controls[1].onclick=()=>zoomAt(1/1.5)
  controls[2].onclick=()=>{dx=dy=0;zoom=1;split=.5;selected=null;info.hidden=true;draw()}
@@ -564,6 +579,7 @@ async function loadPressure(){
    ${validationPanel()}
    ${card('Yöntem',`<p>İndeks = 100 × (0,40 × yakınlık + 0,35 × büyüme + 0,25 × yoğunluk). Ağırlıklar sezgiseldir.
    Yakınlık, en yakın geçirimsiz yüzeye uzaklıkla üstel azalır (1 km). Büyüme, 1 km yarıçapta önceki gözlemden bu yana yeni geçirimsiz alanın yıllık payıdır. Yılda %1 ve üzeri tam puan alır. Yoğunluk, 500 m yarıçapta geçirimsiz alan payıdır. Yalnız geçerli gözlemler kullanılır.</p>
+   <p>Tarım alanı her yılın kendi verisinden hesaplanır. Diğer sayfalarda yalnız beş yılda da geçerli pikseller kullanıldığı için toplamlar biraz farklı olabilir. Yollar da geçirimsiz yüzey sayılır.</p>
    <p>Bu indeks, tarım alanlarının kentsel baskıya göre göreli maruziyetini göstermektedir. Kesin bir gelecek tahmini veya dönüşüm olasılığı değildir.</p>`)}`
   $('#pressureCsv').onclick=downloadPressure
   startMap(6)
@@ -583,7 +599,7 @@ function pressureLayer(year){
    ctx.drawImage(img,0,0)
    const w=img.width/2,h=img.height
    return {w,h,a:ctx.getImageData(0,0,w,h).data,b:ctx.getImageData(w,0,w,h).data}
-  })()
+  })().catch(error=>{if(previewYear===year)previewYear=null;throw error})
  }
  return previewPromise
 }
@@ -616,12 +632,19 @@ function inspectPressure({w,h,a,b},u,v){
  if(!id||id>5)return id===6?'Tarım dışı':id===7?'Veri yok':'Çalışma alanı dışında'
  const east=D.left+30*(.5+Math.floor((x+.5)*D.width/w/30))
  const north=D.top-30*(.5+Math.floor((y+.5)*D.height/h/30))
- const parts=factors(a,b,i).map((f,j)=>report.weights[j]*f)
- return `<b>${levels[id-1]} · ≈ ${fmt(b[i]/2,1)} / 100</b><br>
- Örnek merkezi · LAEA ${east} / ${north} m<br>
- Uzaklık ≈ ${fmt(256*a[i+1]+a[i+2],0)} m<br>
- Yoğunluk ≈ ${pct(b[i+2]/2.5)} · Büyüme ≈ ${pct(b[i+1]/20)}/yıl<br>
- En büyük katkı ≈ ${fields[1+parts.indexOf(Math.max(...parts))]}`
+ const parts=factors(a,b,i).map((f,j)=>100*report.weights[j]*f)
+ const labels=['Yakınlık','Büyüme','Yoğunluk']
+ const bars=parts.map((value,j)=>pressureBar(labels[j],fmt(value,1),value*2.5,'#286052')).join('')
+ const dominant=labels.filter((_,j)=>parts[j]===Math.max(...parts)).join(' / ')
+ return `<div class="sample">
+ <div>Kentsel Baskı Puanı <b>≈ ${fmt(b[i]/2,1)} / 100</b></div>
+ <div>Baskı Seviyesi <b>${levels[id-1]}</b></div>
+ <div>Yerleşim Alanına Uzaklık <b>${fmt(256*a[i+1]+a[i+2],0)} m</b></div>
+ <div>Çevresel Yapılaşma Yoğunluğu <b>${pct(b[i+2]/2.5)}</b></div>
+ <div>Geçmiş Yapılaşma Artışı <b>${pct(b[i+1]/20)}/yıl</b></div>
+ <div>Koordinatlar (LAEA) <b>${east} / ${north} m</b></div>
+ <div class="contributions">Puan katkıları · En yüksek katkı <b>${dominant}</b></div>
+ ${bars}<small>Yaklaşık 180 m aralıkla örneklenir. Yuvarlama nedeniyle katkıların toplamı puandan farklı olabilir.</small></div>`
 }
 
 function pressureBar(label,value,width,color){
@@ -637,7 +660,7 @@ function pressureStats(year,field){
  $('#areas').innerHTML=levels.map((l,k)=>pressureBar(l,fmt(r.area[k])+' km² · '+pct(r.percent[k]),r.percent[k],ramp[k])).join('')+
  `<p>Puanlanan alan · ${fmt(r.eligible)} km²</p><p>${field?'Harita seçilen faktörün 0–100 ölçeğindeki katkı öncesi puanını gösterir. Grafik indekse aittir.':'Alanlar 30 m çözünürlükte hesaplandı.'}</p>`
  $('#status').textContent='Harita yükleniyor…'
- $('.legend').innerHTML=[...levels,'Tarım dışı','Veri yok'].map((l,i)=>`<span><em style="background:${ramp[i]}"></em>${l}${i<5?' '+20*i+(i===4?'–':'–<')+20*(i+1):''}</span>`).join('')
+ $('.legend').innerHTML=`<b>${fields[field]} · 0–100</b>`+[...levels,'Tarım dışı','Veri yok'].map((l,i)=>`<span><em style="background:${ramp[i]}"></em>${l}${i<5?' '+20*i+(i===4?'–':'–<')+20*(i+1):''}</span>`).join('')
 }
 
 function validationPanel(){
@@ -652,12 +675,16 @@ function validationPanel(){
    <p>Uygun / değerlendirilen alan (km²)<br>${fmt(r.eligible,4)} / ${fmt(r.evaluated,4)}</p>
    <p>Dönüşüm · ${pct(100*m.prevalence)}</p>${bars}
    <h3>Ortalama kesinlik (AP)</h3>${models}
-   <p>İlk %20 içinde yakalanan dönüşüm oranı · ${pct(100*m.top20)} (${fmt(m.lift20)} kat).</p>
-   <p>${m.ap>r.models.distance.ap?'İndeks yakınlıktan daha yüksek AP verdi.':'İndeks yakınlığı AP açısından geçemedi.'}</p></section>`
+   <p>Dönüşümlerin en yüksek puanlı beşte bire düşen payı · ${pct(100*m.top20)} (${fmt(m.lift20)} kat).</p>
+   <p>${m.ap>r.models.distance.ap?'İndeks yakınlıktan daha yüksek AP verdi.':'Yalnızca yakınlık kullanan modelin AP değeri en az indeks kadar yüksek.'}</p></section>`
  }).join('')
  return `<section><details><summary>Tarihsel Doğrulama</summary>
- <p>Referans yılındaki tarım alanlarının bir sonraki gözlemde geçirimsiz yüzeye dönüşme oranları aşağıdadır. AP, sıralama başarısını özetler (0–1). İlk iki dönem geliştirme için kullanıldı. Son dönem ayrı tutuldu.</p>
+ <p>Geçmişteki tarım alanlarını o tarihe kadarki verilerle puanladık. Sonraki haritada hangi alanlar geçirimsiz yüzeye dönüştü? Renkli çubuklar her sınıftaki dönüşüm oranını gösterir. İlk iki dönem geliştirme, son dönem test için ayrıldı.</p>
+ <p>AP, dönüşen alanların sıralamanın başında ne kadar yoğunlaştığını özetler. Yüksek değer daha iyidir. İlk %20 ölçüsü, tüm dönüşümlerin ne kadarının en yüksek puanlı beşte birlik alanda görüldüğünü belirtir. Katsayı, rastgele seçime göre kazançtır.</p>
  <div class="metrics three">${periods}</div>
+ <details class="roc"><summary>ROC-AUC nasıl okunur?</summary>
+ <p>ROC-AUC, dönüşen bir alanın dönüşmeyen bir alandan daha yüksek sıralanma eğilimini ölçer. Sınıflandırma doğruluğu değildir. 0,5 rastgele sıralamaya, 1 kusursuz ayrıma karşılık gelir.</p>
+ ${Object.entries(report.validation).map(([y,r])=>`<p><b>${y}</b> · İndeks ${fmt(r.models.initial.roc,4)} · Yalnız yakınlık ${fmt(r.models.distance.roc,4)}</p>`).join('')}</details>
  <p>Aynı Landsat ürününün zamansal tutarlılık işlemleri ve komşu piksellerin benzerliği nedeniyle bu, geriye dönük iç doğrulamadır. Bağımsız saha doğrulaması değildir. 2022 sonrası gözlem yoktur.</p></details></section>`
 }
 

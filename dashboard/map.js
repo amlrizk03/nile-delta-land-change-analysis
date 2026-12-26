@@ -147,7 +147,10 @@ function startMap(page){
     $('#status').textContent='Yaklaşık 180 m örnekleme · Bilgi için haritaya tıklayın.'
     draw()
    }catch(error){
-    if(token===request)$('#status').textContent='Harita yüklenemedi.'
+    if(token===request){
+     $('#status').innerHTML='Harita yüklenemedi. <button>Yeniden dene</button>'
+     $('#status button').onclick=update
+    }
    }
    return
   }
@@ -167,7 +170,7 @@ function startMap(page){
   draw()
  }
  for(const id of ['year','left','right','filter','factor'])if($('#'+id))$('#'+id).onchange=update
- if($('#alpha'))$('#alpha').oninput=e=>{alpha=1-e.target.value/100;$('output').textContent='%'+e.target.value;draw()}
+ if($('#alpha'))$('#alpha').oninput=e=>{alpha=1-e.target.value/100;if(pressure&&!alpha)info.hidden=true;$('output').textContent='%'+e.target.value;draw()}
  const controls=document.querySelectorAll('.tools button')
  controls[0].onclick=()=>zoomAt(1.5);controls[1].onclick=()=>zoomAt(1/1.5)
  controls[2].onclick=()=>{dx=dy=0;zoom=1;split=.5;selected=null;info.hidden=true;draw()}
