@@ -1,4 +1,4 @@
-﻿*{box-sizing:border-box}body{margin:0;color:#172e29;background:#f5f7f5;font:15px "Segoe UI",Arial,sans-serif;--dark:#123d36;--line:#e0e8e4;--muted:#586f67;--side:222px}
+*{box-sizing:border-box}body{margin:0;color:#172e29;background:#f5f7f5;font:15px "Segoe UI",Arial,sans-serif;--dark:#123d36;--line:#e0e8e4;--muted:#586f67;--side:222px}
 aside{background:#103b34;color:white;position:fixed;inset:0 auto 0 0;width:var(--side);display:flex;flex-direction:column;padding:31px 14px 20px;z-index:5;overflow:auto}
 .brand,footer,button,.date,.head,.filters,label,.metric>div,.list>div,header,.legend,.legend span{display:flex;align-items:center;gap:10px}
 .brand{font-size:23px;font-weight:650;letter-spacing:-.6px;margin:0 7px 44px}
@@ -113,3 +113,24 @@ a{color:#176a58}.methods section{padding:25px}.methods p{line-height:1.75}
 #pressure .split{min-width:0}
 @media(max-width:800px){#pressure .map{height:360px}#pressure .filters label{gap:5px}#pressure .filters button{margin-left:0}#pressure .metric strong{font-size:17px}}
 #pressure #info:not([hidden]) + #coords{display:none}
+#prov,#pv-body{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.pv-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.pv-tabs button[aria-pressed=true]{background:var(--dark);color:white}
+#prov .filters{gap:12px}
+#prov select,#prov label{min-width:0;max-width:100%}
+#prov p{font-size:14px;color:var(--muted);line-height:1.6}
+#pv-panel section{height:100%}
+#pv-panel .head{flex-wrap:wrap}
+#pv-svg{display:block;width:100%;background:#edf4f4;border-radius:10px;max-height:410px;padding:8px}
+#pv-svg path{cursor:pointer}
+#pv-svg path:hover{stroke:#112f29;stroke-width:2;filter:brightness(.91)}
+#pv-hover{display:block;text-align:center;margin-top:10px}
+.pv-bar{margin:17px 0;font-size:13px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:7px}
+.pv-bar>div,.pv-bar>div>div{height:8px;border-radius:6px}
+.pv-bar>div{width:100%;background:#edf2ef}
+#prov .metric strong{overflow-wrap:anywhere}
+@media(max-width:1150px){#prov .split{grid-template-columns:1fr}#prov .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){#prov .filters label{width:100%;justify-content:space-between}#prov select{max-width:68%}.pv-tabs button{font-size:12px;padding:8px}#prov .metric strong{font-size:17px}#prov td,#prov th{padding:9px 3px;font-size:12px}}
+#prov .pv-coverage{padding:10px 14px;background:#e7f2ec;border-left:4px solid #287664;border-radius:6px}
+#prov .pv-coverage p,#prov td small{color:var(--dark)}
+#prov td small{display:block;font-weight:600}

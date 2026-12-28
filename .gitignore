@@ -4,7 +4,8 @@
 __pycache__/
 *.py[cod]
 .env
-data/
+data/*
+!data/boundaries/
 outputs/*
 !outputs/previews/
 outputs/previews/*
@@ -21,3 +22,5 @@ outputs/statistics/*
 outputs/figures/maps/cover_*.png
 outputs/figures/charts/*.png
 static/pressure/
+static/governorates.json
+!outputs/governorates/

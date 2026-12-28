@@ -46,6 +46,7 @@ def main():
         target = assets/source.name
         if not target.exists() or source.stat().st_mtime_ns != target.stat().st_mtime_ns:
             shutil.copy2(source, target)
+    shutil.copy2(ROOT/"docs/assets/governorates.json", assets.parent/"governorates.json")
     css = (WEB/"style.css").read_text(encoding="utf-8-sig")
     scripts = "\n".join(p.read_text(encoding="utf-8-sig") for p in sorted(WEB.glob("*.js")))
     st.iframe(f"""<!doctype html><html lang="tr"><meta charset="utf-8">

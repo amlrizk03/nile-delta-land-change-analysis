@@ -7,6 +7,7 @@ import numpy as np
 import rasterio as rio
 from PIL import Image
 
+from governorate_web import export_governorates
 from pressure_web import export_pressure
 from dashboard.data import ROOT, build_atlas
 
@@ -59,6 +60,11 @@ def export():
 
     payload = json.dumps(data, separators=(",", ":"), ensure_ascii=False,
                          allow_nan=False).replace("<", "\\u003c")
+    render_dashboard(payload)
+
+
+def render_dashboard(payload):
+    export_governorates()
     css = (WEB / "style.css").read_text(encoding="utf-8-sig")
     scripts = "\n".join(p.read_text(encoding="utf-8-sig") for p in sorted(WEB.glob("*.js")))
     html = f"""<!doctype html>
@@ -87,9 +93,16 @@ show(0)
 """
     (DOCS / "index.html").write_text(html, encoding="utf-8", newline="\n")
     (DOCS / ".nojekyll").touch()
-    files = [DOCS / "index.html", *MAPS.glob("*.png"), *(DOCS/"assets/pressure").glob("*")]
+    files = [DOCS / "index.html", DOCS/"assets/governorates.json", *MAPS.glob("*.png"), *(DOCS/"assets/pressure").glob("*")]
     print("Static site (bytes):", sum(p.stat().st_size for p in files))
 
 
 if __name__ == "__main__":
-    export()
+    import sys
+    if "--dashboard-only" in sys.argv:
+        html = (DOCS/"index.html").read_text(encoding="utf8")
+        payload = html.split("const D=", 1)[1].split("\nconst [header,", 1)[0]
+        json.loads(payload)
+        render_dashboard(payload)
+    else:
+        export()
