@@ -53,6 +53,7 @@ Yapılaşmaya dönüşen alan, toplam **2.106,69 km²** tarım kaybının bir pa
 
 ## Uygulama Özellikleri
 
+- [İl Bazlı Analiz](docs/methodology/governorate-analysis.md) ile 14 ilin çalışma alanında kalan kesimlerinde arazi değişimi, baskı haritaları, karşılaştırma ve CSV sıralamaları
 - [Kentsel Baskı Analizi](docs/methodology/agricultural-vulnerability.md) ile 1995, 2005, 2015 ve 2022 tarım alanlarında göreli maruziyet, tarihsel doğrulama ve CSV çıktısı
 - Yıl, sınıf ve saydamlık kontrolleriyle etkileşimli arazi örtüsü haritaları
 - İki yılın aynı ölçekte kaydırmalı karşılaştırması
@@ -129,6 +130,7 @@ Kentsel baskı önizlemeleri depoda hazırdır. Ham ve işlenmiş rasterlardan y
 python vulnerability.py
 python pressure.py
 python backtest.py
+python governorates.py
 python export_web.py
 ```
 
