@@ -131,3 +131,6 @@ a{color:#176a58}.methods section{padding:25px}.methods p{line-height:1.75}
 #prov .metric strong{overflow-wrap:anywhere}
 @media(max-width:1150px){#prov .split{grid-template-columns:1fr}#prov .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){#prov .filters label{width:100%;justify-content:space-between}#prov select{max-width:68%}.pv-tabs button{font-size:12px;padding:8px}#prov .metric strong{font-size:17px}#prov td,#prov th{padding:9px 3px;font-size:12px}}
+#prov .pv-coverage{padding:10px 14px;background:#e7f2ec;border-left:4px solid #287664;border-radius:6px}
+#prov .pv-coverage p,#prov td small{color:var(--dark)}
+#prov td small{display:block;font-weight:600}

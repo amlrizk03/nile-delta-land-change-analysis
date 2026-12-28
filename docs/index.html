@@ -138,6 +138,9 @@ a{color:#176a58}.methods section{padding:25px}.methods p{line-height:1.75}
 #prov .metric strong{overflow-wrap:anywhere}
 @media(max-width:1150px){#prov .split{grid-template-columns:1fr}#prov .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){#prov .filters label{width:100%;justify-content:space-between}#prov select{max-width:68%}.pv-tabs button{font-size:12px;padding:8px}#prov .metric strong{font-size:17px}#prov td,#prov th{padding:9px 3px;font-size:12px}}
+#prov .pv-coverage{padding:10px 14px;background:#e7f2ec;border-left:4px solid #287664;border-radius:6px}
+#prov .pv-coverage p,#prov td small{color:var(--dark)}
+#prov td small{display:block;font-weight:600}
 </style>
 </head>
 <body>
@@ -388,8 +391,9 @@ async function loadProvinces(){
    `<button aria-pressed="${s.tab===i}" data-tab="${i}">${t}</button>`).join('')}</div>
    <div class="filters">${control}${rank?'':select('year','Arazi yılı',years)}
    ${pressureOnly?'':period}${!rank||pressureOnly?reference:''}</div>
+   ${rank?'':'<div class="pv-coverage" role="status">'+(compare?[a,b]:[a]).map(provinceCoverage).join('')+'</div>'}
    <div id="pv-body"></div>
-   <p>2017 il sınırları tüm yıllara sabit olarak uygulanmıştır. Alanlar ilin tamamını temsil etmeyebilir.
+   <p>Tüm yıllarda 2017 il sınırları kullanılmıştır. Alanlar ilin tamamını temsil etmeyebilir.
    Yüksek baskı, uygun tarım alanındaki yüksek ve çok yüksek sınıfların toplamıdır. Endeks gelecekteki dönüşüm olasılığı değildir.
    Sınırlar: geoBoundaries gbOpen · © OpenStreetMap katkıcıları / Wambacher · <a href="https://opendatacommons.org/licenses/odbl/1.0/">ODbL 1.0</a>.</p>`
   root.querySelectorAll('[data-tab]').forEach(el=>el.onclick=()=>{s.tab=+el.dataset.tab;render()})
@@ -409,7 +413,7 @@ async function loadProvinces(){
    ${metric(8,'Tarımdan Yapılaşmaya Dönüşüm',fmt(d.agriculture_to_built_km2),'km²',s.period)}
    ${metric(9,'Yüksek Kentsel Baskı Oranı',pct(p.pressure_pct),'',s.ref)}</div>
    <div class="split"><div id="pv-panel"></div>
-   ${card(a.name,provinceCoverage(a)+provinceBars(names,['agriculture','built','water','vegetation','bare','other']
+   ${card(a.name,provinceBars(names,['agriculture','built','water','vegetation','bare','other']
     .map(k=>c[k+'_km2']),colors,c.valid_km2),'<small>'+s.year+' · km²</small>')}</div>
    ${provinceHistory([a])}<div class="pair">${provincePressure(a,s.ref)}
    ${card('Tarımdan Yapılaşmaya Dönüşüm',provinceBars(years.slice(1).map((y,i)=>years[i]+'–'+y),
@@ -419,8 +423,10 @@ async function loadProvinces(){
  render()
 }
 function provinceCoverage(p){
- return `<p>${fmt(p.area_km2)} km² · İl kapsamı: ${pct(p.coverage_pct)}
- ${p.coverage_pct<10?' · Düşük kapsam':p.coverage_pct<99.999?' · Kısmi kapsam':''}</p>`
+ const partial=p.coverage_pct<99.999
+ const status=p.coverage_pct<10?'Düşük kapsam':partial?'Kısmi kapsam':'Tam kapsam'
+ return `<p><b>${p.name} · ${status}</b> · Çalışma alanındaki bölüm: ${fmt(p.area_km2)} km²
+ · İl alanına oranı: ${pct(p.coverage_pct)}</p>`
 }
 function provinceBars(labels,values,palette,total){
  const max=total??Math.max(...values,1)
@@ -469,7 +475,7 @@ function provinceMap(all,s,render){
  const label=p=>p.name+' · '+provinceValue(value(p),unit)
  $('#pv-panel').innerHTML=card(title+' · '+time,`<svg id="pv-svg" viewBox="${D.left} ${-D.top} ${D.width} ${D.height}">${paths}</svg>
   <b id="pv-hover">${label(a)}</b><div class="legend">${[...palette,'#abb5bc'].map((c,i)=>
-   `<span><em style="background:${c}"></em>${i===palette.length?'Veri yok':i===0?'< '+provinceValue(steps[0],unit):i===steps.length?'≥ '+provinceValue(steps[i-1],unit):fmt(steps[i-1],0)+' – < '+provinceValue(steps[i],unit)}</span>`).join('')}</div>`,
+   `<span><em style="background:${c}"></em>${i===palette.length?'Veri yok':i===0?'< '+provinceValue(steps[0],unit):i===steps.length?'≥ '+provinceValue(steps[i-1],unit):provinceValue(steps[i-1],unit)+' – < '+provinceValue(steps[i],unit)}</span>`).join('')}</div>`,
   '<div class="pv-tabs"><button id="pv-plus" aria-label="Yakınlaştır">+</button><button id="pv-minus" aria-label="Uzaklaştır">−</button><button id="pv-reset">Sıfırla</button></div>')
  const map=$('#pv-svg')
  function zoom(z){
@@ -499,7 +505,7 @@ function provinceComparison(body,list,s){
  const table=`<div class="scroll"><table><thead><tr><th>Gösterge</th>${list.map(p=>'<th>'+p.name+'</th>').join('')}</tr></thead>
  <tbody>${rows.map(([name,group,key,unit])=>`<tr><td>${name}<br><small>${times[group]}</small></td>
  ${list.map(p=>'<td>'+provinceValue(p[group][times[group]][key],unit)+'</td>').join('')}</tr>`).join('')}</tbody></table></div>`
- body.innerHTML=card('İl Karşılaştırması',table+list.map(p=>'<br><b>'+p.name+'</b>'+provinceCoverage(p)).join(''))+
+ body.innerHTML=card('İl Karşılaştırması',table)+
  provinceHistory(list)+'<div class="pair">'+list.map(p=>provincePressure(p,s.ref)).join('')+'</div>'
 }
 
@@ -522,13 +528,13 @@ function provinceRanking(body,all,s){
  const csv=[['Sıra','İl','Dönem',title+' ('+unit+')','İl kapsamı (%)','Durum']]
  const content=rows.map(({p,v,reason},i)=>{
   const rank=reason?'':i+1
-  const note=reason||(p.coverage_pct<10?'Düşük kapsam':'')
+  const note=[reason,p.coverage_pct<10?'Düşük kapsam':''].filter(Boolean).join(' · ')
   csv.push([rank,p.name,time,v,p.coverage_pct,note])
   return `<tr><td>${rank||'—'}</td><td style="text-align:left">${p.name}
    <small>${note}</small></td><td style="width:38%">${reason?'':`<div style="height:12px;border-radius:3px;background:${v<0?colors[1]:'#287664'};width:${100*Math.abs(v)/max}%"></div>`}</td>
    <td>${provinceValue(v,unit)}</td><td>${pct(p.coverage_pct)}</td></tr>`
  }).join('')
- body.innerHTML=card(title+' · '+time,`<p>10 km² altındaki kesişimler ve oranlarda 10 km² altındaki tarımsal paydalar sıralanmaz.
+ body.innerHTML=card(title+' · '+time,`<p>Kapsam, il yüzölçümünün çalışma alanında kalan payıdır. 10 km² altındaki kesişimler ve oranlarda 10 km² altındaki tarımsal paydalar sıralanmaz.
  İl kapsamı %10 altındaysa işaretlenir. Turuncu çubuklar azalışı gösterir.</p>
  <div class="scroll"><table><thead><tr><th>#</th><th style="text-align:left">İl</th><th></th><th>${unit}</th><th>Kapsam</th></tr></thead>
  <tbody>${content}</tbody></table></div>`,'<button id="pv-csv">'+icon(15)+' CSV indir</button>')
