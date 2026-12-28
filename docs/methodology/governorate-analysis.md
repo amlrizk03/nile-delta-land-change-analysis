@@ -14,10 +14,23 @@ olan 14 il alınır. Çok parçalı alanlar ve 1 km² altındaki parçalar korun
 Kapsam, kesişimin kaynak il alanına oranıdır. Tarayıcı yolları aynı geometriden 0,1 m hassasiyetle üretilir.
 
 Piksel merkezi tek bir il koduna atanır. Ortak kenardaki eşitliklerde ISO sırasıyla yazılan son kod geçerlidir.
-27.752,9081 km² çalışma alanında ölçülebilir çakışma yoktur. 49,0669 km² sınır dışında kalır.
-30 m ızgarada bu boşluğa 54.558 merkez düşer (49,1022 km²). Vektör alanı ile piksel sayımının
-farkı kenarların örneklenmesinden kaynaklanır. Bu pikseller CSV dosyalarında ayrı GAP satırındadır.
-Harita ve sıralamalar GAP içermez. Bölge toplamı için GAP dahil tüm alanlar toplanır.
+İller arasında ölçülebilir bir alan çakışması veya çift sayılan piksel yoktur.
+
+| Ölçüm | Piksel sayısı | Alan (km²) |
+| --- | ---: | ---: |
+| Çalışma poligonu (eş alan) | — | 27.752,9081 |
+| Merkezi poligon içinde kalan 30 m pikseller | 30.836.756 | 27.753,0804 |
+| Beş yılda da geçerli pikseller | 30.836.111 | 27.752,4999 |
+
+Sınır piksellerinin tamamı merkezlerine göre sayıldığı için ızgara alanı geometrik alandan
+0,1723 km² büyüktür. Ortak geçerlilik maskesi 645 pikseli (0,5805 km²) çıkarır.
+Böylece tarihsel analiz alanı poligondan 0,4082 km² küçüktür.
+
+İl sınırlarının kapsamadığı bölüm (GAP) geometrik olarak 49,0669 km²’dir.
+Piksel merkezi kuralıyla burada 54.558 piksel (49,1022 km²) sayılır.
+0,0353 km² fark kenarların ızgarada temsilinden kaynaklanır. Bu piksellerin tümü
+beş yılda da geçerlidir. GAP, yukarıdaki 645 pikselden ayrıdır.
+CSV dosyalarında GAP ayrı satırda gösterilir. Harita ve sıralamalar GAP içermez. Bölge toplamı için GAP dahil tüm alanlar toplanır.
 
 - Beş yılın ortak geçerli piksellerinde sınıf sayıları 0,0009 km² ile çarpılır. Payda ildeki geçerli alandır.
 - On tarih çiftinin her birinde başlangıç ve bitiş sınıfları birlikte sayılır.
