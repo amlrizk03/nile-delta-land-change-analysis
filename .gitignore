@@ -22,3 +22,4 @@ outputs/statistics/*
 outputs/figures/maps/cover_*.png
 outputs/figures/charts/*.png
 static/pressure/
+!outputs/governorates/
